@@ -1,6 +1,6 @@
 ---
 name: verify
-description: 改完 JUPAS Planner（index.html、收生數據或計分邏輯）之後、開 PR 或更新 PR 之前，同埋每星期檢查時，用嚟確認計分、E-APP 心水、備份、手機版面、速度同安全正常。
+description: 改完 JUPAS Planner（index.html、收生數據或計分邏輯）之後、開 PR 或更新 PR 之前，同埋每星期檢查時，用嚟確認計分、E-APP 心水、備份、iPad 同手機版面、速度同安全正常。
 ---
 
 # 驗證 JUPAS Planner
@@ -22,7 +22,7 @@ description: 改完 JUPAS Planner（index.html、收生數據或計分邏輯）�
 
 ## 2. 睇截圖
 
-打開截圖，睇文字有冇重疊、被切走或者睇唔清，包括手機深色模式。程式只量度橫向溢出，捉唔到呢啲問題。
+打開截圖，睇文字有冇重疊、被切走或者睇唔清，包括 iPad 直向、橫向同手機深色模式。程式只量度橫向溢出，捉唔到呢啲問題。
 
 ## 3. 按改動補充檢查
 

@@ -13,7 +13,8 @@ const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf8"
 if (same && !base) { console.error("--same 要同 --base 一齊用"); process.exit(2); }
 
 const URL0 = "http://localhost/", FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"], GZIP_LIMIT_KB = 80;
-const VIEWPORTS = { desktop: { viewport: { width: 1280, height: 900 } }, phone: { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true } };
+const touch = (width, height) => ({ viewport: { width, height }, isMobile: true, hasTouch: true });
+const VIEWPORTS = { desktop: { viewport: { width: 1280, height: 900 } }, "ipad-portrait": touch(810, 1080), "ipad-landscape": touch(1080, 810), phone: touch(360, 780) };
 const G = (o, els = []) => ({ ENG: "", CHI: "", MATH: "", CSD: "A", ...o, electives: [0, 1, 2, 3].map(i => ({ s: (els[i] || [""])[0], g: (els[i] || ["", ""])[1] })) });
 const FULL = G({ ENG: "5", CHI: "4", MATH: "5" }, [["PHY", "5"], ["CHEM", "4"], ["ECON", "4"]]);
 
@@ -193,7 +194,7 @@ async function check(name, fn) {
       }
       ok(!bad.length, bad.join("；"));
     });
-    await check(`${w}px 拖拉柄${device === "phone" ? "隱藏，↑↓ 可用" : "顯示"}`, async () => {
+    await check(`${w}px 拖拉柄${device !== "desktop" ? "隱藏，↑↓ 可用" : "顯示"}`, async () => {
       await p.click("#tab-choices");
       eq(await p.isVisible(".drag-h"), device === "desktop", "拖拉柄顯示");
       ok(await p.isVisible('[data-down="0"]'), "睇唔到 ↓ 按鈕");
