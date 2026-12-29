@@ -157,6 +157,17 @@ async function check(name, fn) {
     await page.click("#clearAll"); eq(await page.evaluate(() => S.st.ENG), "5", "撳一次就清空咗");
     await page.click("#clearAll"); eq(await page.evaluate(() => S.st.ENG), "", "撳兩次都未清空");
   });
+  await check("清除所有資料：撳兩次、姓名、情景、志願同儲存紀錄全部清走", async () => {
+    await setGrades(page, { ...FULL, name: "測試學生", cls: "測試班", no: "99" });
+    await page.click('[data-scen="target"]');
+    await page.evaluate(() => { S.choices = PROGS.filter(p => !p.nj).slice(0, 2).map(p => p.c); S.eapp = [PROGS.find(p => p.nj).c]; S.f.q = "nursing"; renderFilters(); update(); renderPrintSheet(); });
+    await saved(page);
+    await page.click("#clearAll"); await page.click("#wipeAll"); eq(await page.inputValue("#g-name"), "測試學生", "撳一次就清除咗");
+    await page.click("#wipeAll");
+    const left = () => page.evaluate(() => [S.st.name + S.st.cls + S.st.no, S.sample, S.activeScen, Object.keys(S.scens), S.choices.length + S.eapp.length, S.f.q, /測試學生|測試班/.test((localStorage.getItem(STORE) || "") + document.body.innerHTML)]);
+    const clean = ["", true, "base", ["base"], 0, "", false];
+    eq(await left(), clean, "即時清除"); await page.reload(); eq(await left(), clean, "重新載入後");
+  });
   await check("備份匯出、匯入；壞檔案唔會影響現有資料；姓名只當文字", async () => {
     const evil = '<img src=x onerror="window.__xss=1">';
     await setGrades(page, { ...FULL, name: evil });
