@@ -34,7 +34,7 @@
   --none:#aab6c4; --none-bg:#2a2f45; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--navy)}
 .wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header.top{background:var(--navy);color:var(--on-brand);position:sticky;top:env(safe-area-inset-top,0px);z-index:5;box-shadow:0 2px 0 var(--accent)}
@@ -117,7 +117,7 @@ select:hover,input:hover{border-color:var(--accent)}
 .inst{font-weight:700;font-size:14.5px}
 .badge{font-size:12.5px;padding:2px 9px;border-radius:999px;font-weight:500;white-space:nowrap}
 .b-safe{background:var(--safe-bg);color:var(--safe)}.b-marginal{background:var(--marg-bg);color:var(--marg)}
-.b-risky{background:var(--risk-bg);color:var(--risk)}.b-nodata,.b-inel{background:var(--none-bg);color:var(--none)}
+.b-risky{background:var(--risk-bg);color:var(--risk)}.b-nodata,.b-short,.b-inel{background:var(--none-bg);color:var(--none)}
 .tag{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:1px 6px}
 .prog h4{margin:6px 0 4px;font-size:16.5px;font-weight:700;color:var(--brand-ink);text-wrap:balance}
 .prog .fx{font-size:13px;color:var(--muted);margin:0}
@@ -245,6 +245,7 @@ nav.tabs button{white-space:nowrap}
   .row.slot{grid-template-columns:28px minmax(0,1fr)}
   .row.eapp-row{grid-template-columns:28px minmax(0,1fr) auto}
   .row .sc{grid-column:2/-1;text-align:left;font-size:12.5px;padding-top:2px;white-space:normal}
+  .row .ops{grid-column:2/-1}
   .prog-acts{flex-direction:row;flex-wrap:wrap}
   nav.tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}
   header.top{position:static}
@@ -252,6 +253,14 @@ nav.tabs button{white-space:nowrap}
   .titleband .wrap{padding-block:18px 14px}
   .summary #gtoggle{align-self:flex-start}
 }
+.coarse-only{display:none}
+@media (pointer:coarse){
+  /* HTML5 drag and drop does not work by touch: drop the handle and its column */
+  .drag-h,.fine-only{display:none}
+  .coarse-only{display:inline}
+  .row{grid-template-columns:34px minmax(0,1fr) auto auto}
+}
+@media (pointer:coarse) and (max-width:760px){.row{grid-template-columns:28px minmax(0,1fr) auto}}
 @media print{
   body{background:#fff!important;color:#111!important;font-size:11pt;margin:0}
   body::before,header.top,.titleband,.crumbs,main,.toast{display:none!important}
@@ -266,7 +275,7 @@ nav.tabs button{white-space:nowrap}
   .ps-table th,.ps-table td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}
   .ps-table th{background:#f2f2f7;color:#2e3462;font-weight:700}
   .ps-tag{display:inline-block;padding:1px 5px;border-radius:3px;font-weight:700;font-size:8pt}
-  .ps-safe{background:#e1f1e6;color:#2f7d4f}.ps-marginal{background:#f9edcc;color:#946400}.ps-risky{background:#f8e0dc;color:#b3372e}.ps-nodata,.ps-inel{background:#e6e9ee;color:#5f6b7a}
+  .ps-safe{background:#e1f1e6;color:#2f7d4f}.ps-marginal{background:#f9edcc;color:#946400}.ps-risky{background:#f8e0dc;color:#b3372e}.ps-nodata,.ps-short,.ps-inel{background:#e6e9ee;color:#5f6b7a}
   .ps-sign{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;font-size:9.5pt}
   .ps-sign div{border-top:1px solid #888;padding-top:4px;margin-top:24px}
   .ps-foot{margin-top:10px;font-size:8pt;color:#666}
@@ -298,7 +307,6 @@ nav.tabs button{white-space:nowrap}
     <div class="scen-bar" id="scenBar"></div>
     <div class="sample" id="sampleNote" hidden>
       <span>而家顯示嘅係<b>示例成績</b>。改成你嘅預計／模擬試成績，結果會即時更新。</span>
-      <button class="btn small" id="clearAll">清空成績</button>
     </div>
     <div class="fields" id="fields"></div>
     <div class="summary" id="summary"></div>
@@ -382,7 +390,9 @@ function* combos(arr, k, start = 0, acc = []) {
   }
 }
 
-// subs: [{s, g}] ; returns {score, used:[{s,g,w,pts}], bonus, missing}
+// subs: [{s, g}] ; returns {score, used:[{s,g,w,pts}], bonus, missing, short}
+// score is null when a required subject is missing (missing: [subject]) or when the student has fewer countable
+// subjects than the formula needs (short: {need, have}): a partial total must never be compared with a median.
 const APL_ATT2 = new Set(["HKMU", "SFU", "THEi", "UOWCHK"]);
 function evalFormula(p, subs) {
   const sc = SCALE[p.sc || "new"];
@@ -397,8 +407,11 @@ function evalFormula(p, subs) {
     const cnt = pool.filter(x => has(g.s, x.s)).length;
     if (cnt < g.k) missing.push(g.s.map(s => SHORT[s] || s).join("/") + (g.k > 1 ? ` ×${g.k}` : ""));
   }
-  if (missing.length) return { score: null, missing };
-  const n = Math.min(p.n || 5, pool.length);
+  const n = p.n || 5;
+  // With p.xm only one of Maths and M1/M2 counts, and M1 and M2 can never both be taken.
+  const have = pool.length - (p.xm && pool.some(x => x.s === "MATH") && pool.some(x => isM(x.s)) ? 1 : 0);
+  const short = have < n ? { need: n, have } : null;
+  if (missing.length || short) return { score: null, missing, short };
   let best = null;
   for (const c of combos(pool, n)) {
     if (!inc.every(r => c.some(x => key(x.s) === r))) continue;
@@ -468,9 +481,17 @@ function profScore(str) {
   const pts = str.split(" ").map(lvPts).sort((a, b) => b - a);
   return Math.round(pts.slice(0, 5).reduce((a, b) => a + b, 0) * 100) / 100;
 }
-function unweightedBest5(subs) {
-  const pts = subs.filter(x => x.s !== "CSD" && x.g && x.g !== "U" && !(x.s === "APL" && x.g === "2")).map(x => SCALE.new[x.g]).sort((a, b) => b - a);
-  return pts.slice(0, 5).reduce((a, b) => a + b, 0);
+// Same subject rules as evalFormula (required subjects, M1/M2, ApL, number of subjects) but no weights or bonus.
+function unweightedBest5(subs, p = {}) {
+  const { i, n, inc, one, xm, noM, noApl } = p;
+  return evalFormula({ i, n, inc, one, xm, noM, noApl }, subs);
+}
+// What stops a programme from being scored, in words; "" when nothing does.
+function lackText(a) {
+  const out = [];
+  if (a.missing && a.missing.length) out.push("缺少：" + a.missing.map(s => SHORT[s] || s).join("、"));
+  if (a.short) out.push(`尚欠 ${a.short.need - a.short.have} 科（要計 ${a.short.need} 科，現有 ${a.short.have} 科可計分）`);
+  return out.join("；");
 }
 
 // --- general entrance requirements ---
@@ -540,18 +561,19 @@ function assess(p, st) {
   const out = { reqOK: rq[reqKey], reqKey };
   if (p.prof) {
     out.est = true;
-    out.score = Math.round(unweightedBest5(subs) * 100) / 100;
+    const r = unweightedBest5(subs, p);
+    out.score = r.score; out.missing = r.missing; out.short = r.short;
     out.med = profScore(p.prof.m);
     out.lq = profScore(p.prof.l);
 
   } else {
     const r = evalFormula(p, subs);
-    out.score = r.score; out.used = r.used; out.bonus = r.bonus; out.bonusSub = r.bonusSub; out.missing = r.missing;
+    out.score = r.score; out.used = r.used; out.bonus = r.bonus; out.bonusSub = r.bonusSub; out.missing = r.missing; out.short = r.short;
     out.med = p.m; out.lq = p.l; out.uq = p.uq;
     if (p.avg != null) { out.avg = true; out.med = p.avg; out.lq = Math.round((p.avg - 1.5) * 100) / 100; }
 
   }
-  if (out.score == null) out.safety = "inel";
+  if (out.score == null) out.safety = out.short && !(out.missing && out.missing.length) ? "short" : "inel";
   else if (out.med == null) out.safety = "nodata";
   else if (out.score >= Math.max(out.med, out.lq)) out.safety = "safe";
   else if (out.score >= Math.min(out.med, out.lq)) out.safety = "marginal";
@@ -604,7 +626,7 @@ function formulaText(p) {
   return parts.join(" · ");
 }
 
-if (typeof module !== "undefined") module.exports = { evalFormula, assess, formulaText, profScore, reqCheck, SCALE };
+if (typeof module !== "undefined") module.exports = { evalFormula, unweightedBest5, lackText, assess, formulaText, profScore, reqCheck, SCALE };
 
 // ---------- App ----------
 const CFG = {
@@ -646,9 +668,9 @@ const SECS = ["全部級別", "我符合的級別", "資助學士 (JUPAS)", "自
 const TIERS = [["ug", "332A33", "資助學士 (JUPAS)"], ["sf", "332A22", "嶺大、教大、HKMU 等"], ["a2", "332A2", "部分自資學士"], ["s1", "22+A22", "副學士／高級文憑"], ["s2", "22+222", "副學士／高級文憑"], ["none", "Not Attained", "文憑／毅進／重考"]];
 const SAFETY = {
   safe: ["Safe", `分數 ≥ ${CFG.scoreYear} 中位數`], marginal: ["Marginal", "介乎下四分位數與中位數"],
-  risky: ["Risky", `低於 ${CFG.scoreYear} 下四分位數`], nodata: ["No data", "新課程／未有數據"], inel: ["未符合", "未達最低入學要求或缺少必修科目"]
+  risky: ["Risky", `低於 ${CFG.scoreYear} 下四分位數`], nodata: ["No data", "新課程／未有數據"], short: ["欠科數", "可計分科目少於課程要求，未能計分"], inel: ["未符合", "未達最低入學要求或缺少必修科目"]
 };
-const SAFE_RANK = { safe: 0, marginal: 1, risky: 2, nodata: 3, inel: 4 };
+const SAFE_RANK = { safe: 0, marginal: 1, risky: 2, nodata: 3, short: 4, inel: 5 };
 const BANDS = [["A", 0, 3], ["B", 3, 6], ["C", 6, 9], ["D", 9, 12], ["E", 12, 20]];
 const ELECTIVES = ["PHY", "CHEM", "BIO", "ICT", "BAFS", "ECON", "GEOG", "HIST", "CHIS", "CLIT", "ELIT", "VA", "MUS", "PE", "DAT", "TL", "TOUR", "HMSC", "ERS", "CSCI", "ISCI", "M1", "M2", "APL"];
 const STORE = "stcc-jupas-planner-v1";
@@ -661,7 +683,7 @@ const SAMPLE = { name: "", cls: "", no: "", ENG: "5*", CHI: "3", MATH: "5", CSD:
 let S = {
   st: JSON.parse(JSON.stringify(SAMPLE)), sample: true, choices: [],
   eapp: [], activeScen: "base", scens: {},
-  f: { sec: "全部級別", q: "", safe: { safe: true, marginal: true, risky: true, nodata: false, inel: false }, inst: [], cat: "全部範疇", sort: "safe", hide: false },
+  f: { sec: "全部級別", q: "", safe: { safe: true, marginal: true, risky: true, nodata: false, short: true, inel: false }, inst: [], cat: "全部範疇", sort: "safe", hide: false },
   view: "explore"
 };
 // Rebuild grades / choices from saved or imported data, keeping only values the app understands.
@@ -745,10 +767,23 @@ function renderFields() {
   $("sampleNote").hidden = !S.sample;
   renderScenBar();
 }
+const CLEAR_ASK = "再按一次確認清空";
+let confirmGrades = false, confirmGradesT;
+function askClearGrades(on) {
+  clearTimeout(confirmGradesT);
+  confirmGrades = on;
+  $("clearAll").textContent = on ? CLEAR_ASK : "清空成績";
+  if (on) confirmGradesT = setTimeout(() => askClearGrades(false), 4000);
+}
+function clearGrades() {
+  S.st = { name: S.st.name, cls: S.st.cls, no: S.st.no, ENG: "", CHI: "", MATH: "", CSD: "A", electives: [0, 1, 2, 3].map(() => ({ s: "", g: "" })) };
+  S.sample = false; S.sim = null; syncActiveScen(); renderFields(); update();
+  toast(`已清空「${SCEN_META.find(([k]) => k === S.activeScen)[1]}」的成績`);
+}
 function renderScenBar() {
   const tabs = SCEN_META.map(([k, lab]) => `<button class="chip" data-scen="${k}" aria-pressed="${S.activeScen === k}">${lab}${S.scens[k] && k !== "base" ? " ●" : ""}</button>`).join("");
   $("scenBar").innerHTML = `<div class="scen-tabs"><span class="scen-label">成績情景</span>${tabs}</div>
-    <div class="scen-acts"><span class="scen-label">快速模擬</span><button class="btn small ghost" id="nudgeUp" title="全部已填科目升一級">全科 +1 級</button><button class="btn small ghost" id="nudgeDn" title="全部已填科目跌一級">全科 -1 級</button>${S.sim ? `<button class="btn small solid" id="simReset" title="停止模擬，還原你輸入的成績">${simLabel()} · 還原</button>` : ""}<button class="btn small ghost" id="exportJson" title="下載成績及志願備份檔">匯出備份</button><button class="btn small ghost" id="importJson" title="從備份檔還原">匯入備份</button></div>`;
+    <div class="scen-acts"><span class="scen-label">快速模擬</span><button class="btn small ghost" id="nudgeUp" title="全部已填科目升一級">全科 +1 級</button><button class="btn small ghost" id="nudgeDn" title="全部已填科目跌一級">全科 -1 級</button>${S.sim ? `<button class="btn small solid" id="simReset" title="停止模擬，還原你輸入的成績">${simLabel()} · 還原</button>` : ""}<button class="btn small ghost" id="exportJson" title="下載成績及志願備份檔">匯出備份</button><button class="btn small ghost" id="importJson" title="從備份檔還原">匯入備份</button><button class="btn small ghost" id="clearAll" title="清空目前情景的成績（志願不受影響）">${confirmGrades ? CLEAR_ASK : "清空成績"}</button></div>`;
 }
 function stepGrade(g, delta, isApl) {
   if (!g) return g;
@@ -769,6 +804,8 @@ function shiftGrades(step) {
   toast(S.sim ? "已" + simLabel() : "已還原原本成績");
 }
 $("scenBar").addEventListener("click", e => {
+  if (e.target.id === "clearAll") { const sure = confirmGrades; askClearGrades(!sure); if (sure) clearGrades(); return; }
+  if (confirmGrades) askClearGrades(false); // any other action here cancels the pending clear
   const sb = e.target.closest("[data-scen]");
   if (sb) {
     const k = sb.dataset.scen;
@@ -820,7 +857,7 @@ $("importFile").addEventListener("change", e => {
 });
 function renderSummary() {
   const subs = studentSubs(S.st);
-  const b5 = unweightedBest5(subs);
+  const b5 = unweightedBest5(subs).score;
   const rq = reqCheck(S.st);
   const ss = sheetStats(S.st);
   const tierRows = TIERS.map(([k, code, lab]) => { const ok = k === "none" ? rq.none : rq[k]; const mine = (k === "none" && rq.tier === "none") || k === rq.tier || (rq.tier === "sub" && (k === "s1" || k === "s2") && rq[k] && !(k === "s2" && rq.s1)); return `<div class="tier${mine ? " mine" : ""}"><span class="${ok ? "ok" : "no"}">${k === "none" ? (ok ? "●" : "–") : ok ? "✓" : "✗"}</span><code>${code}</code><span>${lab}</span></div>`; }).join("");
@@ -847,10 +884,6 @@ $("fields").addEventListener("change", e => {
 });
 $("summary").addEventListener("click", e => { if (e.target.id === "gtoggle") { S.gcol = !S.gcol; renderSummary(); save(); } });
 $("fields").addEventListener("input", e => { const t = e.target; if (t.dataset.info) { S.st[t.dataset.info] = t.value; save(); } });
-$("clearAll").addEventListener("click", () => {
-  S.st = { name: S.st.name, cls: S.st.cls, no: S.st.no, ENG: "", CHI: "", MATH: "", CSD: "A", electives: [0, 1, 2, 3].map(() => ({ s: "", g: "" })) };
-  S.sample = false; S.sim = null; syncActiveScen(); renderFields(); update();
-});
 
 // ---------- explore ----------
 function renderFilters() {
@@ -887,7 +920,7 @@ function noteFor(p, a) {
   return n.join(" · ");
 }
 function gauge(a, p) {
-  if (a.score == null || a.med == null) return `<div class="gauge"><div class="top"><span>我的分數 <b>${fmt(a.score)}</b></span><span>${a.score == null ? "缺少：" + esc((a.missing || []).join("、")) : "未有收生數據"}</span></div></div>`;
+  if (a.score == null || a.med == null) return `<div class="gauge"><div class="top"><span>我的分數 <b>${fmt(a.score)}</b></span><span>${a.score == null ? esc(lackText(a)) : "未有收生數據"}</span></div></div>`;
   const bLo = Math.min(a.lq, a.med), bHi = Math.max(a.lq, a.med);
   const lo = Math.min(a.score, bLo) * 0.92, hi = Math.max(a.score, bHi, a.uq || 0) * 1.06, span = hi - lo || 1;
   const pc = v => ((v - lo) / span * 100).toFixed(1);
@@ -976,7 +1009,8 @@ function roleOf(i) {
   return ["D/E", "後備位", "Safe 課程、自資／SSSDP 學士或高級文憑作最後保障"];
 }
 function advice(i, p, a) {
-  if (a.safety === "inel") return ["bad", (a.unmet.length ? a.unmet.join("；") : "缺少必修科目") + "，唔建議放入志願"];
+  if (a.safety === "inel") return ["bad", (a.unmet.length ? a.unmet.join("；") : lackText(a)) + "，唔建議放入志願"];
+  if (a.safety === "short") return ["warn", lackText(a) + "，未能同參考分數比較"];
   if (a.warn) return ["warn", "要計埋 ApL 先達到一般入學要求，請先核對"];
   if (a.safety === "nodata") return [i === 0 ? "ok" : "warn", i === 0 ? "未有收生數據，放 A1 試進取合適" : "未有收生數據，較難估計，宜放 A1 或留意面試"];
   const s = a.score, lq = Math.min(a.lq, a.med), m = Math.max(a.lq, a.med);
@@ -1015,6 +1049,12 @@ const GUIDE = `<details class="guide" id="guide" open><summary><b>排位指引</
     <p class="gsrc">參考：<a href="https://www.hk01.com/DSE%E5%B0%88%E5%8D%80/949314/jupas%E9%BB%9E%E6%8E%92%E5%A5%BD-%E6%8A%80%E5%B7%A7%E5%8F%8A%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85%E4%B8%80%E8%A6%BD" target="_blank" rel="noopener">HK01〈JUPAS 點排好？技巧及注意事項一覽〉</a>。App 只有部分課程有 UQ 數據，其餘以中位數作參考。</p>
   </div></details>`;
 function posLabel(i) { return i < 3 ? ["A1", "A2", "A3"][i] : `#${i + 1}`; }
+function eappWarn(a) {
+  if (a.safety === "inel") return `<p class="adv adv-bad">✗ <b>未符合入學要求</b> ${esc(a.unmet.length ? a.unmet.join("；") : lackText(a))}</p>`;
+  if (a.warn) return `<p class="adv adv-warn">! 要計埋 ApL 先達到一般入學要求，請先核對</p>`;
+  if (a.safety === "short") return `<p class="adv adv-warn">! ${esc(lackText(a))}，未能同參考分數比較</p>`;
+  return "";
+}
 function renderChoices() {
   const C = S.choices;
   let h = S.gclosed ? GUIDE.replace(' open>', '>') : GUIDE;
@@ -1035,10 +1075,10 @@ function renderChoices() {
     h += `</div>`;
   }
   h += `<div class="bandgrp"><div class="bandhd"><b>E-APP 心水</b><span>非 JUPAS 自資學士／副學位，可另外經 E-APP 報名</span></div>`;
-  h += S.eapp.length ? S.eapp.map(c => { const p = BYCODE[c], a = A[c]; return `<div class="row eapp-row"><span class="no">·</span><div class="t"><div><b>${p.i}</b> ${badge(a.safety)}</div><div title="${esc(p.t)}">${esc(p.t)}</div></div><div class="sc">${fmt(a.score)}<br><small style="color:var(--muted)">平均 ${fmt(a.med)}</small></div><div class="ops"><button class="icon" data-edel="${c}" aria-label="移除">✕</button></div></div>`; }).join("") : `<div class="row slot"><span class="no">·</span><span>在「搜尋課程」揀類別「332A22｜自資學士 (E-APP)」或「22+A22 / 22+222｜副學位」加入</span></div>`;
+  h += S.eapp.length ? S.eapp.map(c => { const p = BYCODE[c], a = A[c]; return `<div class="row eapp-row"><span class="no">·</span><div class="t"><div><b>${p.i}</b> ${badge(a.safety)} <a href="${progUrl(p)}" target="_blank" rel="noopener" style="font-size:12px">iPASS 查詢↗</a></div><div title="${esc(p.t)}">${esc(p.t)}</div>${eappWarn(a)}</div><div class="sc">${fmt(a.score)}<br><small style="color:var(--muted)">平均 ${fmt(a.med)}</small></div><div class="ops"><button class="icon" data-edel="${c}" aria-label="移除">✕</button></div></div>`; }).join("") : `<div class="row slot"><span class="no">·</span><span>在「搜尋課程」的「入學要求級別」揀「自資學士 (E-APP)」或「副學位」，再加入心水</span></div>`;
   h += `</div>`;
   $("clist").innerHTML = h;
-  const cnt = { safe: 0, marginal: 0, risky: 0, nodata: 0, inel: 0 };
+  const cnt = { safe: 0, marginal: 0, risky: 0, nodata: 0, short: 0, inel: 0 };
   C.forEach(c => cnt[A[c].safety]++);
   const bandOf = (s, e) => C.slice(s, e).map(c => A[c]);
   const bA = bandOf(0, 3), bAC = bandOf(0, 9);
@@ -1051,6 +1091,7 @@ function renderChoices() {
     if (bAC.length >= 3 && !bAC.some(a => a.safety === "safe")) tips.push(["hit", "Band A–C 未有 Safe 課程，可以考慮加一兩個作保底。"]);
     const inel = C.filter(c => A[c].safety === "inel" || A[c].warn);
     if (inel.length) tips.push(["hit", `${inel.join("、")} 可能未符合入學要求。`]);
+    if (cnt.short) tips.push(["hit", `${C.filter(c => A[c].safety === "short").join("、")} 科數不足，未能計分；請先填齊成績。`]);
     if (C.length < 20) tips.push(["", `尚有 ${20 - C.length} 個空位。`]);
     tips.push(["", "Band A 放「最想讀」，再按把握由高至低排；分數只係參考，面試、Band 次序同其他表現都會影響結果。"]);
   }
@@ -1058,11 +1099,11 @@ function renderChoices() {
   $("cside").innerHTML = `<h3>${esc(st.name || "我的志願")}${st.cls ? ` · ${esc(st.cls)}` : ""}${st.no ? ` (${esc(st.no)})` : ""}</h3>
     <div class="dist">${["safe", "marginal", "risky", "nodata"].map(k => `<div class="b-${k}"><b>${cnt[k]}</b>${SAFETY[k][0]}</div>`).join("")}</div>
     <ul class="tips">${tips.map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join("")}</ul>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn solid" id="printList"${C.length || S.eapp.length ? "" : " disabled"}>列印／匯出 PDF</button><button class="btn" id="copyList"${C.length ? "" : " disabled"}>複製志願表</button><button class="btn ghost" id="clearList"${C.length ? "" : " disabled"}>${confirmClear ? "再按一次確認清除" : "清除全部"}</button></div>
-    <p style="margin:0;font-size:12.5px;color:var(--muted)">可拖拉左側「⋮⋮」或用下拉選單快速調位。資料只儲存在你這部裝置的瀏覽器內，亦可用上方「匯出備份」轉移至其他裝置。</p>`;
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn solid" id="printList"${C.length || S.eapp.length ? "" : " disabled"}>列印／匯出 PDF</button><button class="btn" id="copyList"${C.length || S.eapp.length ? "" : " disabled"}>複製志願表</button><button class="btn ghost" id="clearList"${C.length || S.eapp.length ? "" : " disabled"} title="清除所有 JUPAS 志願及 E-APP 心水">${confirmClear ? `再按一次：清除 ${[C.length && `${C.length} 個志願`, S.eapp.length && `${S.eapp.length} 個 E-APP 心水`].filter(Boolean).join("及 ")}` : "清除全部"}</button></div>
+    <p style="margin:0;font-size:12.5px;color:var(--muted)"><span class="fine-only">可拖拉左側「⋮⋮」或用下拉選單快速調位。</span><span class="coarse-only">可用下拉選單或 ↑↓ 按鈕調位。</span>資料只儲存在你這部裝置的瀏覽器內，亦可用上方「匯出備份」轉移至其他裝置。</p>`;
 }
 function renderPrintSheet() {
-  const st = S.st, rq = reqCheck(st), ss = sheetStats(st), b5 = unweightedBest5(studentSubs(st));
+  const st = S.st, rq = reqCheck(st), ss = sheetStats(st), b5 = unweightedBest5(studentSubs(st)).score;
   const tierName = { ug: "332A33（資助學士）", sf: "332A22（自資／SSSDP 學士）", a2: "332A2（部分自資學士）", sub: rq.s1 ? "22+A22（副學位）" : "22+222（副學位）", none: "Not Attained" }[rq.tier];
   const scenLab = (SCEN_META.find(([k]) => k === S.activeScen) || ["", "預計成績"])[1];
   const crestSrc = document.querySelector(".crest") ? document.querySelector(".crest").src : "";
@@ -1132,10 +1173,10 @@ $("view-choices").addEventListener("click", e => {
   const up = e.target.closest("[data-up]"), dn = e.target.closest("[data-down]");
   if (up || dn) { const i = +(up ? up.dataset.up : dn.dataset.down), j = up ? i - 1 : i + 1; [S.choices[i], S.choices[j]] = [S.choices[j], S.choices[i]]; save(); renderChoices(); return; }
   if (e.target.id === "printList") { renderPrintSheet(); window.print(); return; }
-  if (e.target.id === "clearList") { if (!confirmClear) { confirmClear = true; renderChoices(); setTimeout(() => { confirmClear = false; if (S.view === "choices") renderChoices(); }, 4000); return; } S.choices = []; confirmClear = false; save(); renderPill(); renderChoices(); toast("已清除志願"); return; }
+  if (e.target.id === "clearList") { if (!confirmClear) { confirmClear = true; renderChoices(); setTimeout(() => { confirmClear = false; if (S.view === "choices") renderChoices(); }, 4000); return; } S.choices = []; S.eapp = []; confirmClear = false; save(); renderPill(); renderChoices(); toast("已清除志願及 E-APP 心水"); return; }
   if (e.target.id === "copyList") {
     const st = S.st;
-    const lines = [`JUPAS 志願表 ${st.name || ""} ${st.cls || ""} ${st.no || ""}`.trim(), `成績：Eng ${st.ENG || "-"} Chi ${st.CHI || "-"} Math ${st.MATH || "-"} CSD ${st.CSD === "A" ? "A" : "-"} ` + st.electives.filter(x => x.s).map(x => `${SHORT[x.s]} ${x.g || "-"}`).join(" ")];
+    const lines = [`${S.choices.length ? "JUPAS 志願表" : "E-APP 心水"} ${st.name || ""} ${st.cls || ""} ${st.no || ""}`.trim(), `成績：Eng ${st.ENG || "-"} Chi ${st.CHI || "-"} Math ${st.MATH || "-"} CSD ${st.CSD === "A" ? "A" : "-"} ` + st.electives.filter(x => x.s).map(x => `${SHORT[x.s]} ${x.g || "-"}`).join(" ")];
     S.eapp.forEach(c => lines.push(`E-APP：${BYCODE[c].i} ${BYCODE[c].t}`));
     S.choices.forEach((c, i) => { const b = BANDS.find(([, s, e]) => i >= s && i < e)[0]; const a = A[c]; lines.push(`${i + 1}. [Band ${b}] ${c} ${BYCODE[c].i} ${BYCODE[c].t} — ${SAFETY[a.safety][0]} (我的分數 ${fmt(a.score)}；LQ ${fmt(a.lq)}／中位數 ${fmt(a.med)})`); });
     const text = lines.join("\n");
@@ -1218,6 +1259,7 @@ function renderAbout() {
       <li><b>Safe</b>：你的分數 ≥ ${CFG.scoreYear} 中位數。</li>
       <li><b>Marginal</b>：介乎 ${CFG.scoreYear} 下四分位數（LQ）與中位數之間。</li>
       <li><b>Risky</b>：低於 ${CFG.scoreYear} 下四分位數。</li>
+      <li><b>欠科數</b>：你可計分的科目少於該課程要計的科數（例如只有 4 科，但課程計 Best 5）；App 不會用較少科目的總分去比較。</li>
       <li><b>No data</b>：新課程或院校未有公佈。<b>未符合</b>：未達一般入學要求或個別課程最低等級，或缺少該課程必須計算的科目（例如 Bio/Chem）；分數幾高都不會標示為 Safe。</li>
       <li>JUPAS 課程的最低等級要求按 JUPAS 網站 2027 年度課程頁整理；應用學習、其他語言科目等特別安排未有逐一收錄，報名前請再核對課程頁。</li>
     </ul>
@@ -1228,7 +1270,7 @@ function renderAbout() {
       <li><b>CUHK</b>：<a href="https://admission.cuhk.edu.hk/wp-content/uploads/2026/10/Admission-Grades-2026.pdf" target="_blank" rel="noopener">2026 收生成績</a>及<a href="https://admission.cuhk.edu.hk/application/jupas/programme-specific-requirements-and-score-calculator/" target="_blank" rel="noopener">官方計分工具</a>，用 2026 年比重（2027 年比重未公佈）。等級分同 HKU；醫科 JS4501／JS4502 用 5**=7。</li>
       <li><b>CityU</b>：<a href="https://www.cityu.edu.hk/admo/sites/default/files/2026-09/2027_JUPAS_Requirements_AdmissionScores_20260929.pdf" target="_blank" rel="noopener">2027 收生要求及 2026 分數</a>。</li>
       <li><b>HKUST</b>：<a href="https://join.hkust.edu.hk/docs/2026_HKUST_JUPAS_ADMISSIONS_SCORES.pdf" target="_blank" rel="noopener">2026 收生分數</a>，用 2027 公式計分。第 6 科加分按「最多 Best 5 滿分的 5%」比例估算。</li>
-      <li><b>PolyU</b>：<a href="https://www.polyu.edu.hk/saso/docdrive/jupas/admission_figures.pdf" target="_blank" rel="noopener">2026 收生分數</a>及<a href="https://www.polyu.edu.hk/saso/docdrive/jupas/2027_JSxxxx_SW.pdf" target="_blank" rel="noopener">各科比重表</a>；部分課程第 6 科 Lv3 或以上另加 10% × 等級分 × 比重。</li>
+      <li><b>PolyU</b>：<a href="https://www.polyu.edu.hk/saso/docdrive/jupas/admission_figures.pdf" target="_blank" rel="noopener">2026 收生分數</a>及各科比重表（見 <a href="https://www.polyu.edu.hk/study/ug/admissions/jupas/jupas-admission-selection" target="_blank" rel="noopener">PolyU JUPAS 收生計分頁</a>及各課程頁）；部分課程第 6 科 Lv3 或以上另加 10% × 等級分 × 比重。</li>
       <li><b>HKBU</b>：<a href="https://www.jupas.edu.hk/f/page/13819/HKBU_2026.pdf" target="_blank" rel="noopener">2026 收生成績</a>。只公佈錄取生成績組合，App 用中位數及 LQ 學生的 Best 5（不計比重）估算，準確度較低。</li>
       <li><b>嶺大</b>：<a href="https://www.ln.edu.hk/admissions/ug/f/upload/642/3418/2026_Admissions%20Scores.pdf" target="_blank" rel="noopener">2026 收生分數</a>（加權分，5**=7），配合 2027 年比重。</li>
       <li><b>EdUHK</b>：<a href="https://www.eduhk.hk/acadprog/downloads/EdUHK_admission_scores_2026.pdf" target="_blank" rel="noopener">2026 收生分數</a>。Best 5，等級分 5**=7、5*=6、5=5；JS8012 及 JS8702 採用官方按 2027 比重計算的參考分。</li>
