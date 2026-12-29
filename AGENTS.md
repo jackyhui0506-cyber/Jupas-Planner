@@ -7,3 +7,8 @@
   - 優先修正所有標為 `Blocker` 嘅項目；`Nit` 屬可選。
   - 修正後 push 到同一條 branch，並喺 PR 留言簡述已修正項目同自測方式。
 - 唔好自行 merge PR，等收到 `[LGTM]` 後由 Jacky 決定合併。
+
+## 參考文件
+
+- 改動前先睇相關原則：[產品](docs/PRODUCT.md)、[設計](docs/DESIGN.md)、[保安同私隱](docs/SECURITY.md)。
+- 改完 `index.html` 後，按 [verify](.claude/skills/verify/SKILL.md) 檢查，並將結果寫入 PR「自測方式」。
