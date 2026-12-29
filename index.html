@@ -119,7 +119,7 @@ select:hover,input:hover{border-color:var(--accent)}
 .b-risky{background:var(--risk-bg);color:var(--risk)}.b-nodata,.b-short,.b-inel{background:var(--none-bg);color:var(--none)}
 .tag{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:1px 6px}
 .prog h4{margin:6px 0 4px;font-size:16.5px;font-weight:700;color:var(--brand-ink);text-wrap:balance}
-.prog .fx{font-size:13px;color:var(--muted);margin:0}
+.prog .fx{font-size:13px;color:var(--muted);margin:0;overflow-wrap:anywhere}
 .prog .note{font-size:12.5px;color:var(--muted);margin:4px 0 0}
 .warn{color:var(--risk);font-size:12.5px;margin:4px 0 0}
 .gauge{display:grid;gap:6px;font-size:13px}
@@ -692,6 +692,7 @@ let S = {
   f: { sec: "全部級別", q: "", safe: { safe: true, marginal: true, risky: true, nodata: false, short: true, inel: false }, inst: [], cat: "全部範疇", sort: "safe", hide: false },
   view: "explore"
 };
+const FRESH = JSON.stringify(S); // what a first visit looks like; wipeAll goes back to it
 // Rebuild grades / choices from saved or imported data, keeping only values the app understands.
 function cleanGrades(o) {
   const src = o && typeof o === "object" ? o : {}, grade = g => (LEVELS.includes(g) ? g : "");
@@ -760,8 +761,8 @@ function renderFields() {
   const st = S.st;
   const core = (k, lab) => `<div class="fld"><label for="g-${k}">${lab}</label><select id="g-${k}" data-core="${k}">${gradeOpts(st[k])}</select></div>`;
   let h = `<div class="fld wide"><label for="g-name">姓名 Name</label><input type="text" id="g-name" data-info="name" value="${esc(st.name)}" autocomplete="off"></div>
-  <div class="fld"><label for="g-cls">班別 Class</label><input type="text" id="g-cls" data-info="cls" value="${esc(st.cls)}"></div>
-  <div class="fld"><label for="g-no">學號 No.</label><input type="text" id="g-no" data-info="no" value="${esc(st.no)}"></div>
+  <div class="fld"><label for="g-cls">班別 Class</label><input type="text" id="g-cls" data-info="cls" value="${esc(st.cls)}" autocomplete="off"></div>
+  <div class="fld"><label for="g-no">學號 No.</label><input type="text" id="g-no" data-info="no" value="${esc(st.no)}" autocomplete="off"></div>
   ${core("ENG", "English")}${core("CHI", "Chinese")}${core("MATH", "Maths")}
   <div class="fld"><label for="g-CSD">CSD 公民科</label><select id="g-CSD" data-core="CSD"><option value="A"${st.CSD === "A" ? " selected" : ""}>Attained</option><option value="N"${st.CSD !== "A" ? " selected" : ""}>Not attained</option></select></div>`;
   st.electives.forEach((e, i) => {
@@ -773,13 +774,24 @@ function renderFields() {
   $("sampleNote").hidden = !S.sample;
   renderScenBar();
 }
-const CLEAR_ASK = "再按一次確認清空";
-let confirmGrades = false, confirmGradesT;
-function askClearGrades(on) {
-  clearTimeout(confirmGradesT);
-  confirmGrades = on;
-  $("clearAll").textContent = on ? CLEAR_ASK : "清空成績";
-  if (on) confirmGradesT = setTimeout(() => askClearGrades(false), 4000);
+// Buttons that need a second press: id -> [label, label while waiting for it].
+const ASK = { clearAll: ["清空成績", "再按一次確認清空"], wipeAll: ["清除所有資料", "再按一次：清除姓名、成績及志願"] };
+let asking = "", askT;
+const askLabel = id => ASK[id][asking === id ? 1 : 0];
+function askTwice(id) {
+  clearTimeout(askT);
+  asking = id;
+  for (const k in ASK) $(k).textContent = askLabel(k);
+  if (id) askT = setTimeout(() => askTwice(""), 4000);
+}
+// For shared devices: forget everything about this student, including the saved copy, at once.
+function wipeAll() {
+  clearTimeout(saveT);
+  try { localStorage.removeItem(STORE); } catch (e) {}
+  S = JSON.parse(FRESH);
+  page = 1; confirmClear = false; $("printSheet").innerHTML = "";
+  syncActiveScen(); renderFields(); renderFilters(); update(); renderChoices(); // the hidden tab also showed the name
+  toast("已清除這部裝置上的所有資料");
 }
 function clearGrades() {
   S.st = { name: S.st.name, cls: S.st.cls, no: S.st.no, ENG: "", CHI: "", MATH: "", CSD: "A", electives: [0, 1, 2, 3].map(() => ({ s: "", g: "" })) };
@@ -789,7 +801,7 @@ function clearGrades() {
 function renderScenBar() {
   const tabs = SCEN_META.map(([k, lab]) => `<button class="chip" data-scen="${k}" aria-pressed="${S.activeScen === k}">${lab}${S.scens[k] && k !== "base" ? " ●" : ""}</button>`).join("");
   $("scenBar").innerHTML = `<div class="scen-tabs"><span class="scen-label">成績情景</span>${tabs}</div>
-    <div class="scen-acts"><span class="scen-label">快速模擬</span><button class="btn small ghost" id="nudgeUp" title="全部已填科目升一級">全科 +1 級</button><button class="btn small ghost" id="nudgeDn" title="全部已填科目跌一級">全科 -1 級</button>${S.sim ? `<button class="btn small solid" id="simReset" title="停止模擬，還原你輸入的成績">${simLabel()} · 還原</button>` : ""}<button class="btn small ghost" id="exportJson" title="下載成績及志願備份檔">匯出備份</button><button class="btn small ghost" id="importJson" title="從備份檔還原">匯入備份</button><button class="btn small ghost" id="clearAll" title="清空目前情景的成績（志願不受影響）">${confirmGrades ? CLEAR_ASK : "清空成績"}</button></div>`;
+    <div class="scen-acts"><span class="scen-label">快速模擬</span><button class="btn small ghost" id="nudgeUp" title="全部已填科目升一級">全科 +1 級</button><button class="btn small ghost" id="nudgeDn" title="全部已填科目跌一級">全科 -1 級</button>${S.sim ? `<button class="btn small solid" id="simReset" title="停止模擬，還原你輸入的成績">${simLabel()} · 還原</button>` : ""}<button class="btn small ghost" id="exportJson" title="下載成績及志願備份檔">匯出備份</button><button class="btn small ghost" id="importJson" title="從備份檔還原">匯入備份</button><button class="btn small ghost" id="clearAll" title="清空目前情景的成績（志願不受影響）">${askLabel("clearAll")}</button><button class="btn small ghost" id="wipeAll" title="共用裝置用完請按：清除姓名、班別、學號、所有情景的成績、志願及 E-APP 心水">${askLabel("wipeAll")}</button></div>`;
 }
 function stepGrade(g, delta, isApl) {
   if (!g) return g;
@@ -810,8 +822,8 @@ function shiftGrades(step) {
   toast(S.sim ? "已" + simLabel() : "已還原原本成績");
 }
 $("scenBar").addEventListener("click", e => {
-  if (e.target.id === "clearAll") { const sure = confirmGrades; askClearGrades(!sure); if (sure) clearGrades(); return; }
-  if (confirmGrades) askClearGrades(false); // any other action here cancels the pending clear
+  if (ASK[e.target.id]) { const id = e.target.id, sure = asking === id; askTwice(sure ? "" : id); if (sure) (id === "wipeAll" ? wipeAll : clearGrades)(); return; }
+  if (asking) askTwice(""); // any other action here cancels the pending clear
   const sb = e.target.closest("[data-scen]");
   if (sb) {
     const k = sb.dataset.scen;
@@ -1297,7 +1309,7 @@ function renderAbout() {
     </ul>
     <h2 class="section-h">使用須知</h2>
     <p>JUPAS 及各院校強調：收生分數只供參考，<b>不應用作預測下一年的取錄機會</b>。院校亦會考慮面試、Band 次序、其他學習經歷等。2027 年度公式可能有變，報名前請以 JUPAS 及院校網站為準。M1／M2、應用學習（ApL）及其他語言科目的計算方法因課程而異，App 只作簡化處理。</p>
-    <p>成績及志願只儲存在你自己的瀏覽器，不會上載或分享。</p>
+    <p>成績及志願只儲存在你自己的瀏覽器，不會上載或分享。如使用共用裝置，用完請按成績欄上方的「清除所有資料」；已下載的備份檔要另外刪除。</p>
   </div>`;
 }
 
