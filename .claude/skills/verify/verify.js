@@ -83,6 +83,9 @@ async function check(name, fn) {
     cases.forEach(([n, , , want], i) => eq(got[i], want, n));
     const four5 = G({ ENG: "5", CHI: "4", MATH: "5" }, [["PHY", "5"]]);
     eq(await page.evaluate(st => { const a = assess({ i: "HKU", c: "TEST", m: 20, l: 18, req: "a2" }, st); return [a.safety, a.short]; }, four5), ["short", { need: 5, have: 4 }], "4 科計 Best 5 要顯示欠科數");
+    // 城大 2027 年起全部計 5 科。人手計：心理學 7×1.5+8.5+5.5+5.5+4=34；計算數學 5.5×1.5+5.5×1.5+7×1.25+8.5×1.25+4=39.875。
+    const city = await page.evaluate(st => [PROGS.filter(p => p.i === "CityU" && p.n !== 5).map(p => p.c), ...["JS1112", "JS1206"].map(c => assess(PROGS.find(p => p.c === c), st).score)], G({ ENG: "5*", CHI: "4", MATH: "5" }, [["PHY", "5**"], ["CHEM", "3"], ["M2", "5"]]));
+    eq(city[0], [], "城大課程全部計 5 科"); eq(city[1], 34, "城大 JS1112"); eq(Math.abs(city[2] - 39.875) < 0.01, true, `城大 JS1206（得 ${city[2]}）`);
     return `${cases.length} 個例子`;
   });
   await check("一般入學要求組別", async () => {
