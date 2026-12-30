@@ -1231,7 +1231,11 @@ function meetingRisks() {
     if (!C.slice(0, 9).some(firm)) risks.push(["冇保底", "Band A–C 冇一個課程用保守估計都達到中位數。"]);
     const A3 = C.slice(0, 3).map((c, i) => [posLabel(i), at(c, base).safety]);
     const blank = A3.filter(([, s]) => s === "nodata" || s === "short").map(([l]) => l), known = A3.filter(([l]) => !blank.includes(l));
-    if (known.length && !known.some(([, s]) => s === "safe")) risks.push(["Band A 太進取", `${known.map(([l]) => l).join("、")} 用預計成績${known.length > 1 ? "都" : ""}未達中位數。`]);
+    if (known.length && !known.some(([, s]) => s === "safe")) {
+      // Failing the entrance requirement is not the same as being below the median: name each for what it is.
+      const out = known.filter(([, s]) => s === "inel").map(([l]) => l), low = known.filter(([, s]) => s !== "inel").map(([l]) => l);
+      risks.push(["Band A 太進取", [low.length && `${low.join("、")} 用預計成績${low.length > 1 ? "都" : ""}未達中位數`, out.length && `${out.join("、")} ${out.length > 1 ? "都" : ""}未符合入學要求（見資格風險）`].filter(Boolean).join("；") + "。"]);
+    }
     if (blank.length) unsure.push(`${blank.join("、")} 未有收生數據或未能計分，未能判斷係咪太進取`);
   }
   return { risks, unsure };

@@ -141,10 +141,13 @@ async function check(name, fn) {
       const run = (choices, g, scen) => { S.st = { name: "", cls: "", no: "", ...st, ...g }; S.sample = false; S.sim = null; S.scens = {}; S.activeScen = "base"; S.eapp = []; syncActiveScen(); S.choices = choices;
         if (scen) { S.activeScen = "target"; for (const k of CORE) S.st[k] = "5**"; syncActiveScen(); }
         const r = meetingRisks(); return [r.risks.map(x => x[0]).join(), r.unsure.length]; };
-      try { return [run(["TA"]), run(["TB"]), run(["TC"]), run(["TC"], {}, true), run(["TE", "TC"]), run(["TA"], { CHI: "3" }), run(["TD", "TA"]), run([]), run(["TC", "TC", "TC", "TB", "TB", "TB", "TB", "TB", "TB", "TA"])]; }
+      const bandA = choices => { run(choices); S.choices = choices; return (meetingRisks().risks.find(x => x[0] === "Band A 太進取") || ["", ""])[1]; };
+      try { return [run(["TA"]), run(["TB"]), run(["TC"]), run(["TC"], {}, true), run(["TE", "TC"]), run(["TA"], { CHI: "3" }), run(["TD", "TA"]), run([]), run(["TC", "TC", "TC", "TB", "TB", "TB", "TB", "TB", "TB", "TA"]),
+        bandA(["TC", "TE", "TC"]), bandA(["TE"]), bandA(["TC"]), bandA(["TE", "TA"])]; }
       finally { for (const c in add) delete BYCODE[c]; S.choices = []; S.scens = {}; S.activeScen = "base"; syncActiveScen(); update(); }
     }, FULL);
-    eq(got, [["", 0], ["冇保底", 0], ["冇保底,Band A 太進取", 0], ["冇保底,Band A 太進取", 0], ["資格風險,冇保底,Band A 太進取", 0], ["資格風險", 0], ["", 1], ["", 1], ["冇保底,Band A 太進取", 0]], "風險");
+    eq(got, [["", 0], ["冇保底", 0], ["冇保底,Band A 太進取", 0], ["冇保底,Band A 太進取", 0], ["資格風險,冇保底,Band A 太進取", 0], ["資格風險", 0], ["", 1], ["", 1], ["冇保底,Band A 太進取", 0],
+      "A1、A3 用預計成績都未達中位數；A2 未符合入學要求（見資格風險）。", "A1 未符合入學要求（見資格風險）。", "A1 用預計成績未達中位數。", ""], "風險");
   });
 
   console.log("\n操作");
