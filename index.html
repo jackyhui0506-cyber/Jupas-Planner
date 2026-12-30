@@ -13,7 +13,7 @@
   --accent:#d29052; --accent-soft:#f6e6d6; --accent-ink:#a8622a;
   --brand:#2e3462; --brand-soft:#e5e2ef; --brand-ink:#2e3462;
   --on-brand:#ffffff; --btn-ink:#ffffff;
-  --safe:#2f7d4f; --safe-bg:#e1f1e6; --marg:#946400; --marg-bg:#f9edcc; --risk:#b3372e; --risk-bg:#f8e0dc;
+  --safe:#2f7d4f; --safe-bg:#e1f1e6; --marg:#946400; --marg-bg:#f9edcc; --likely:#1f6391; --likely-bg:#dfecf6; --risk:#b3372e; --risk-bg:#f8e0dc;
   --none:#5f6b7a; --none-bg:#e6e9ee;
   --f-body:"Noto Sans HK","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;
   --f-display:"Playfair Display","Noto Serif HK",Georgia,serif;
@@ -26,13 +26,13 @@
   --bg:#14162b; --surface:#1d2040; --surface-2:#252950; --fg:#eceaf6; --muted:#a9a8c4; --line:#343869;
   --accent:#e9a86c; --accent-soft:#3e2e24; --accent-ink:#f3c08f;
   --brand:#aeb4ea; --brand-soft:#2c3163; --brand-ink:#d5d8f8; --btn-ink:#14162b;
-  --safe:#7fd3a0; --safe-bg:#1d3a2a; --marg:#f0c565; --marg-bg:#3b3116; --risk:#f39a8f; --risk-bg:#45211d;
+  --safe:#7fd3a0; --safe-bg:#1d3a2a; --marg:#f0c565; --marg-bg:#3b3116; --likely:#8cc3ee; --likely-bg:#1b3347; --risk:#f39a8f; --risk-bg:#45211d;
   --none:#aab6c4; --none-bg:#2a2f45; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14162b; --surface:#1d2040; --surface-2:#252950; --fg:#eceaf6; --muted:#a9a8c4; --line:#343869;
   --accent:#e9a86c; --accent-soft:#3e2e24; --accent-ink:#f3c08f;
   --brand:#aeb4ea; --brand-soft:#2c3163; --brand-ink:#d5d8f8; --btn-ink:#14162b;
-  --safe:#7fd3a0; --safe-bg:#1d3a2a; --marg:#f0c565; --marg-bg:#3b3116; --risk:#f39a8f; --risk-bg:#45211d;
+  --safe:#7fd3a0; --safe-bg:#1d3a2a; --marg:#f0c565; --marg-bg:#3b3116; --likely:#8cc3ee; --likely-bg:#1b3347; --risk:#f39a8f; --risk-bg:#45211d;
   --none:#aab6c4; --none-bg:#2a2f45; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -89,6 +89,10 @@ select:hover,input:hover{border-color:var(--accent)}
 .stats b{font-family:var(--f-mono);font-size:17px}
 .b5s{font-size:12px;color:var(--muted)}
 .sample{grid-column:1/-1;background:var(--marg-bg);color:var(--fg);border-radius:3px;padding:8px 12px;font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.gnotes{grid-column:1/-1;display:grid;gap:8px;font-size:13.5px}
+.gnotes p{margin:0;overflow-wrap:anywhere}
+.gnotes .basis{color:var(--muted)}
+.gnotes .lv3{background:var(--risk-bg);color:var(--risk);border-radius:3px;padding:8px 12px}
 .btn{font:inherit;font-size:14px;cursor:pointer;border-radius:3px;padding:8px 14px;border:1.5px solid var(--brand);background:var(--surface);color:var(--brand-ink);white-space:nowrap}
 .btn:hover{background:var(--brand-soft)}
 .btn.solid{background:var(--brand);border-color:var(--brand);color:var(--btn-ink)}
@@ -116,6 +120,7 @@ select:hover,input:hover{border-color:var(--accent)}
 .inst{font-weight:700;font-size:14.5px}
 .badge{font-size:12.5px;padding:2px 9px;border-radius:999px;font-weight:500;white-space:nowrap}
 .b-safe{background:var(--safe-bg);color:var(--safe)}.b-marginal{background:var(--marg-bg);color:var(--marg)}
+.b-likely{background:var(--likely-bg);color:var(--likely)}
 .b-risky{background:var(--risk-bg);color:var(--risk)}.b-nodata,.b-short,.b-inel{background:var(--none-bg);color:var(--none)}
 .tag{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:1px 6px}
 .prog h4{margin:6px 0 4px;font-size:16.5px;font-weight:700;color:var(--brand-ink);text-wrap:balance}
@@ -172,8 +177,8 @@ details.break summary{cursor:pointer;width:max-content}
 .row.slot{color:var(--muted);font-size:14px}
 .side{padding:16px;display:grid;gap:14px}
 .side h3{margin:0;font-size:15px}
-.dist{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
-.dist div{border-radius:3px;padding:8px 4px;font-size:12px}
+.dist{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
+.dist div{border-radius:3px;padding:8px 2px;font-size:12px}
 .dist b{display:block;font-family:var(--f-mono);font-size:20px}
 .guide{border-bottom:1px solid var(--line);background:var(--surface-2)}
 .guide summary{cursor:pointer;padding:12px 18px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;color:var(--brand-ink)}
@@ -216,7 +221,7 @@ a{color:var(--accent-ink)}
 .filter-toggle{display:none}
 .summary .compact{display:none;font-family:var(--f-mono);font-size:13px}
 .summary #gtoggle{justify-self:end;align-self:flex-end}
-.grades.collapsed .fields,.grades.collapsed .sample,.grades.collapsed .scen-bar{display:none}
+.grades.collapsed .fields,.grades.collapsed .sample,.grades.collapsed .scen-bar,.grades.collapsed .basis{display:none}
 .grades.collapsed{grid-template-columns:1fr}
 .grades.collapsed .summary{flex-direction:row;flex-wrap:wrap;align-items:center;text-align:left;gap:8px 16px}
 .grades.collapsed .summary .compact{display:block;margin-right:auto}
@@ -271,8 +276,14 @@ a{color:var(--accent-ink)}
   .ps-table{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:12px}
   .ps-table th,.ps-table td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}
   .ps-table th{background:#f2f2f7;color:#2e3462;font-weight:700}
-  .ps-tag{display:inline-block;padding:1px 5px;border-radius:3px;font-weight:700;font-size:8pt}
-  .ps-safe{background:#e1f1e6;color:#2f7d4f}.ps-marginal{background:#f9edcc;color:#946400}.ps-risky{background:#f8e0dc;color:#b3372e}.ps-nodata,.ps-short,.ps-inel{background:#e6e9ee;color:#5f6b7a}
+  .ps-risk{border:1.5px solid #b3372e;padding:8px 10px;border-radius:4px;margin-bottom:12px;font-size:10pt;break-inside:avoid}
+  .ps-risk.none{border-color:#ccc}
+  .ps-risk ol{margin:4px 0 0;padding-left:20px}
+  .ps-risk p{margin:4px 0 0;font-size:9pt;color:#555}
+  .ps-lines{margin-top:16px;font-size:10pt;break-inside:avoid}
+  .ps-lines div{border-bottom:1px solid #000;padding-top:16px}
+  .ps-tag{display:inline-block;white-space:nowrap;padding:1px 5px;border-radius:3px;font-weight:700;font-size:8pt}
+  .ps-safe{background:#e1f1e6;color:#2f7d4f}.ps-likely{background:#dfecf6;color:#1f6391}.ps-marginal{background:#f9edcc;color:#946400}.ps-risky{background:#f8e0dc;color:#b3372e}.ps-nodata,.ps-short,.ps-inel{background:#e6e9ee;color:#5f6b7a}
   .ps-sign{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;font-size:9.5pt}
   .ps-sign div{border-top:1px solid #888;padding-top:4px;margin-top:24px}
   .ps-foot{margin-top:10px;font-size:8pt;color:#666}
@@ -305,6 +316,7 @@ a{color:var(--accent-ink)}
     <div class="sample" id="sampleNote" hidden>
       <span>而家顯示嘅係<b>示例成績</b>。改成你嘅預計／模擬試成績，結果會即時更新。</span>
     </div>
+    <div class="gnotes" id="gnotes"></div>
     <div class="fields" id="fields"></div>
     <div class="summary" id="summary"></div>
   </section>
@@ -673,10 +685,13 @@ function progUrl(p) {
 const SECS = ["全部級別", "我符合的級別", "資助學士 (JUPAS)", "自資／SSSDP 學士 (JUPAS)", "自資學士 (E-APP)", "副學位"];
 const TIERS = [["ug", "332A33", "資助學士 (JUPAS)"], ["sf", "332A22", "嶺大、教大、HKMU 等"], ["a2", "332A2", "部分自資學士"], ["s1", "22+A22", "副學士／高級文憑"], ["s2", "22+222", "副學士／高級文憑"], ["none", "Not Attained", "文憑／毅進／重考"]];
 const SAFETY = {
-  safe: ["Safe", `分數 ≥ ${CFG.scoreYear} 中位數`], marginal: ["Marginal", "介乎下四分位數與中位數"],
+  safe: ["Safe", `用保守估計都達到 ${CFG.scoreYear} 中位數`],
+  // Reaches the median with the grades on screen but not with 保守估計; named after where those grades come from.
+  get likely() { const [t, d] = S.sim ? ["模擬達標", "模擬成績"] : S.activeScen === "target" ? ["目標達標", "進取目標"] : ["預計達標", "預計成績"]; return [t, `${d}達中位數，但保守估計未達`]; },
+  marginal: ["Marginal", "介乎下四分位數與中位數"],
   risky: ["Risky", `低於 ${CFG.scoreYear} 下四分位數`], nodata: ["No data", "新課程／未有數據"], short: ["欠科數", "可計分科目少於課程要求，未能計分"], inel: ["未符合", "未達最低入學要求或缺少必修科目"]
 };
-const SAFE_RANK = { safe: 0, marginal: 1, risky: 2, nodata: 3, short: 4, inel: 5 };
+const SAFE_RANK = { safe: 0, likely: 1, marginal: 2, risky: 3, nodata: 4, short: 5, inel: 6 };
 const BANDS = [["A", 0, 3], ["B", 3, 6], ["C", 6, 9], ["D", 9, 12], ["E", 12, 20]];
 const ELECTIVES = ["PHY", "CHEM", "BIO", "ICT", "BAFS", "ECON", "GEOG", "HIST", "CHIS", "CLIT", "ELIT", "VA", "MUS", "PE", "DAT", "TL", "TOUR", "HMSC", "ERS", "CSCI", "ISCI", "M1", "M2", "APL"];
 const STORE = "stcc-jupas-planner-v1";
@@ -688,8 +703,8 @@ const SAMPLE = { name: "", cls: "", no: "", ENG: "5*", CHI: "3", MATH: "5", CSD:
 
 let S = {
   st: JSON.parse(JSON.stringify(SAMPLE)), sample: true, choices: [],
-  eapp: [], activeScen: "base", scens: {},
-  f: { sec: "全部級別", q: "", safe: { safe: true, marginal: true, risky: true, nodata: false, short: true, inel: false }, inst: [], cat: "全部範疇", sort: "safe", hide: false },
+  eapp: [], activeScen: "base", scens: {}, ver: 3,
+  f: { sec: "全部級別", q: "", safe: { safe: true, likely: true, marginal: true, risky: true, nodata: false, short: true, inel: false }, inst: [], cat: "全部範疇", sort: "safe", hide: false },
   view: "explore"
 };
 const FRESH = JSON.stringify(S); // what a first visit looks like; wipeAll goes back to it
@@ -713,22 +728,33 @@ function cleanScens(o) {
   for (const [k] of SCEN_META) if (o && o[k] && typeof o[k] === "object") out[k] = cleanGrades(o[k]);
   return out;
 }
+// Before ver 3, opening 保守估計 stored a plain copy of the grades then on screen. Drop a copy nobody edited, so the
+// automatic estimate applies; anything else is the student's own estimate and is kept.
+function dropCopiedSafe(scens) {
+  const same = k => scens[k] && JSON.stringify(scens[k]) === JSON.stringify(scens.safe);
+  if (scens.base && scens.safe && (same("base") || same("target"))) delete scens.safe;
+  return scens;
+}
 const cleanCodes = (list, ok) => [...new Set(Array.isArray(list) ? list : [])].filter(c => BYCODE[c] && ok(BYCODE[c]));
 const cleanChoices = list => cleanCodes(list, p => !p.nj).slice(0, 20);
 const cleanEapp = list => cleanCodes(list, p => p.nj);
 
+let oldSave = false;
 try {
   const o = JSON.parse(localStorage.getItem(STORE) || "null");
   if (o && typeof o === "object") {
     const f = Object.assign({}, S.f, o.f);
     f.safe = Object.assign({}, S.f.safe, o.f && o.f.safe);
-    S = Object.assign(S, o, { f });
+    if (o.f && o.f.safe && !("likely" in o.f.safe)) f.safe.likely = f.safe.safe; // these were part of Safe
+    oldSave = !(o.ver >= 3);
+    S = Object.assign(S, o, { f, ver: 3 });
   }
 } catch (e) {}
 S.st = S.st && Array.isArray(S.st.electives) ? cleanStudent(S.st) : JSON.parse(JSON.stringify(SAMPLE));
 S.choices = cleanChoices(S.choices);
 S.eapp = cleanEapp(S.eapp);
 S.scens = cleanScens(S.scens);
+if (oldSave) dropCopiedSafe(S.scens);
 if (!SECS.includes(S.f.sec)) S.f.sec = "全部級別";
 if (!Array.isArray(S.f.inst)) S.f.inst = [];
 if (typeof S.f.q !== "string") S.f.q = "";
@@ -739,8 +765,20 @@ function gradeOnly(st) { return { ENG: st.ENG, CHI: st.CHI, MATH: st.MATH, CSD: 
 function ownGrades() { return S.sim ? gradeOnly(S.sim.base) : gradeOnly(S.st); }
 function endSim() { if (S.sim) { Object.assign(S.st, ownGrades()); S.sim = null; } }
 function simLabel() { return S.sim ? `模擬全科 ${S.sim.delta > 0 ? "+" : "−"}${Math.abs(S.sim.delta)} 級` : ""; }
-function syncActiveScen() { S.scens[S.activeScen] = ownGrades(); }
+// S.scens.safe exists only once the student has edited 保守估計; until then it follows 預計成績.
+function syncActiveScen(edited) { if (S.activeScen !== "safe" || S.scens.safe || edited) S.scens[S.activeScen] = ownGrades(); }
+function baseGrades() { return gradeOnly(S.activeScen === "base" ? ownGrades() : S.scens.base || ownGrades()); }
+// 保守估計: the two highest predicted subjects each drop one level. Equal levels go in the order Eng, Chi, Maths, electives.
+// CSD has no levels, and a subject already at its lowest level is passed over.
+function lowerTopTwo(g) {
+  const out = gradeOnly(g);
+  const subs = [...CORE.map(k => ({ get: () => out[k], set: v => out[k] = v })), ...out.electives.map(e => ({ apl: e.s === "APL", get: () => e.s && e.g, set: v => e.g = v }))];
+  subs.filter(x => x.get() && stepGrade(x.get(), -1, x.apl) !== x.get()).sort((a, b) => lv(b.get()) - lv(a.get())).slice(0, 2).forEach(x => x.set(stepGrade(x.get(), -1, x.apl)));
+  return out;
+}
+function safeGrades() { return S.scens.safe ? gradeOnly(S.scens.safe) : lowerTopTwo(baseGrades()); }
 if (!S.scens[S.activeScen]) syncActiveScen();
+if (S.activeScen === "safe" && !S.scens.safe && (oldSave || !S.sim)) { S.sim = null; Object.assign(S.st, safeGrades()); }
 let saveT;
 function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 250); }
 
@@ -750,7 +788,24 @@ const fmt = v => v == null ? "—" : (Math.round(v * 100) / 100).toString();
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 1800); }
 
 let A = {};
-function recompute() { A = {}; for (const p of PROGS) A[p.c] = assess(p, S.st); }
+// Safe needs both the grades on screen and 保守估計 to reach the median (or the average, where only that is published).
+function recompute() {
+  const cons = safeGrades(), same = JSON.stringify(cons) === JSON.stringify(gradeOnly(S.st));
+  A = {};
+  for (const p of PROGS) {
+    const a = A[p.c] = assess(p, S.st);
+    if (same || a.safety !== "safe") continue;
+    const c = assess(p, cons);
+    if (c.safety !== "safe" || (c.warn && !a.warn)) { a.safety = "likely"; a.cons = c; }
+  }
+}
+function consText(a) {
+  const c = a.cons;
+  if (c.unmet.length) return `用保守估計計，${c.unmet.join("；")}`;
+  if (c.score == null) return `用保守估計計，${lackText(c)}`;
+  if (c.warn) return "用保守估計計，要計埋 ApL 先達到一般入學要求";
+  return `用保守估計計得 ${fmt(c.score)}，未達${c.avg ? "平均分" : c.lq > c.med ? "LQ" : "中位數"} ${fmt(Math.max(c.med, c.lq))}`;
+}
 
 // ---------- grades ----------
 function gradeOpts(sel, apl) {
@@ -774,6 +829,30 @@ function renderFields() {
   $("sampleNote").hidden = !S.sample;
   renderScenBar();
 }
+const gradeText = (g, was) => [...CORE.map(k => [k, g[k], was && was[k]]), ...g.electives.map((e, i) => [e.s, e.g, was && was.electives[i].g])]
+  .filter(([k, v, w]) => k && v && (!was || v !== w)).map(([k, v, w]) => `${SHORT[k]} ${was ? w + " → " : ""}${v}`).join("、");
+function lv3Text() {
+  const b = baseGrades(), at3 = [["CHI", "中文"], ["ENG", "英文"]].filter(([k]) => b[k] === "3").map(([, t]) => t);
+  return S.sample || !at3.length ? "" : `入學資格風險：${at3.join("同")}預計剛好 3 級，${at3.length > 1 ? "任何一科" : ""}跌一級就唔符合學士課程嘅一般入學要求（中、英文都要 3 級）。記得預備副學位等後備。`;
+}
+// An edited 保守估計 is kept when 預計成績 changes later, so say when the two no longer fit.
+function safeOutdated() {
+  const map = g => Object.fromEntries(studentSubs(g).map(x => [x.s, x.s === "CSD" ? 1 : lv(x.g)])), b = map(baseGrades()), s = map(safeGrades());
+  return Object.keys({ ...b, ...s }).some(k => !(k in b) || !(k in s) || s[k] > b[k]);
+}
+function renderNotes() {
+  const own = !!S.scens.safe, cut = own ? "" : gradeText(safeGrades(), baseGrades()), risk = lv3Text();
+  const basis = own ? `Safe 用你自己改過嘅「保守估計」判斷：${gradeText(safeGrades()) || "未填成績"}。${safeOutdated() ? "<b>有科目同「預計成績」唔一致，或者高過預計，請檢查。</b>" : ""} <button class="btn small ghost" id="safeAuto">用返自動估計</button>`
+    : cut ? `Safe 用「保守估計」判斷，即係將預計最高嘅兩科各減一級：${cut}。${S.activeScen === "safe" ? "你可以直接改下面嘅成績。" : ""}` : "";
+  $("gnotes").innerHTML = (risk ? `<p class="lv3">${risk}</p>` : "") + (basis ? `<p class="basis">${basis}</p>` : "");
+  $("gnotes").hidden = !risk && !basis;
+}
+$("gnotes").addEventListener("click", e => {
+  if (e.target.id !== "safeAuto") return;
+  delete S.scens.safe;
+  if (S.activeScen === "safe") { S.sim = null; Object.assign(S.st, safeGrades()); }
+  renderFields(); update(); toast("已用返自動保守估計");
+});
 // Buttons that need a second press: id -> [label, label while waiting for it].
 const ASK = { clearAll: ["清空成績", "再按一次確認清空"], wipeAll: ["清除所有資料", "再按一次：清除姓名、成績及志願"] };
 let asking = "", askT;
@@ -795,7 +874,7 @@ function wipeAll() {
 }
 function clearGrades() {
   S.st = { name: S.st.name, cls: S.st.cls, no: S.st.no, ENG: "", CHI: "", MATH: "", CSD: "A", electives: [0, 1, 2, 3].map(() => ({ s: "", g: "" })) };
-  S.sample = false; S.sim = null; syncActiveScen(); renderFields(); update();
+  S.sample = false; S.sim = null; syncActiveScen(true); renderFields(); update();
   toast(`已清空「${SCEN_META.find(([k]) => k === S.activeScen)[1]}」的成績`);
 }
 function renderScenBar() {
@@ -830,7 +909,7 @@ $("scenBar").addEventListener("click", e => {
     if (k === S.activeScen) return;
     endSim(); syncActiveScen();
     S.activeScen = k;
-    const saved = S.scens[k] ? JSON.parse(JSON.stringify(S.scens[k])) : gradeOnly(S.st);
+    const saved = k === "safe" ? safeGrades() : gradeOnly(S.scens[k] || baseGrades());
     S.st = Object.assign({ name: S.st.name, cls: S.st.cls, no: S.st.no }, saved);
     syncActiveScen(); renderFields(); update();
     toast("已切換至「" + SCEN_META.find(([x]) => x === k)[1] + "」");
@@ -844,7 +923,7 @@ $("scenBar").addEventListener("click", e => {
 });
 function exportBackup() {
   syncActiveScen();
-  const payload = { version: 2, exportedAt: new Date().toISOString(), st: Object.assign({}, S.st, ownGrades()), activeScen: S.activeScen, scens: S.scens, choices: S.choices, eapp: S.eapp };
+  const payload = { version: 3, exportedAt: new Date().toISOString(), st: Object.assign({}, S.st, ownGrades()), activeScen: S.activeScen, scens: S.scens, choices: S.choices, eapp: S.eapp };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   const tag = (S.st.name || S.st.cls || "backup").replace(/[\\/:*?"<>|\s]+/g, "_");
@@ -863,9 +942,10 @@ $("importFile").addEventListener("change", e => {
       const o = JSON.parse(r.result);
       // Check everything first, so a bad file never touches the current data.
       if (!o || !o.st || typeof o.st !== "object" || !Array.isArray(o.st.electives)) throw new Error("invalid");
-      const st = cleanStudent(o.st), scens = cleanScens(o.scens), choices = cleanChoices(o.choices), eapp = cleanEapp(o.eapp);
+      const st = cleanStudent(o.st), scens = o.version >= 3 ? cleanScens(o.scens) : dropCopiedSafe(cleanScens(o.scens)), choices = cleanChoices(o.choices), eapp = cleanEapp(o.eapp);
       S.st = st; S.scens = scens; S.choices = choices; S.eapp = eapp; S.sim = null;
       S.activeScen = SCEN_META.some(([k]) => k === o.activeScen) ? o.activeScen : "base";
+      if (S.activeScen === "safe" && !scens.safe && scens.base) Object.assign(S.st, safeGrades());
       S.sample = false; syncActiveScen(); renderFields(); update();
       toast("已成功匯入備份檔");
     } catch (err) { toast("備份檔格式無效，未能匯入"); }
@@ -897,15 +977,19 @@ $("fields").addEventListener("change", e => {
   else return;
   S.sample = false; $("sampleNote").hidden = true;
   if (wasSim) { renderFields(); toast("已停止模擬，並更新原本成績"); }
-  syncActiveScen();
+  syncActiveScen(true);
+  if (S.activeScen === "safe") renderScenBar(); // now marked as edited
   update();
 });
 $("summary").addEventListener("click", e => { if (e.target.id === "gtoggle") { S.gcol = !S.gcol; renderSummary(); save(); } });
 $("fields").addEventListener("input", e => { const t = e.target; if (t.dataset.info) { S.st[t.dataset.info] = t.value; save(); } });
 
 // ---------- explore ----------
+function renderSafeFilter() {
+  $("fsafe").innerHTML = Object.entries(SAFETY).map(([k, [t, d]]) => `<label title="${d}"><input type="checkbox" data-safe="${k}"${S.f.safe[k] ? " checked" : ""}> <span style="white-space:nowrap">${t}</span> <span style="color:var(--muted);font-size:12.5px">${d}</span></label>`).join("");
+}
 function renderFilters() {
-  $("fsafe").innerHTML = Object.entries(SAFETY).map(([k, [t, d]]) => `<label title="${d}"><input type="checkbox" data-safe="${k}"${S.f.safe[k] ? " checked" : ""}> ${t} <span style="color:var(--muted);font-size:12.5px">${d}</span></label>`).join("");
+  renderSafeFilter();
   $("finst").innerHTML = INSTS.map(i => `<button class="chip" data-inst="${i}" aria-pressed="${S.f.inst.includes(i)}" title="${INST_NAME[i]}">${i}</button>`).join("");
   $("fsec").innerHTML = SECS.map(c => `<option${c === S.f.sec ? " selected" : ""}>${c}</option>`).join("");
   $("fcat").innerHTML = CATS.map(c => `<option${c === S.f.cat ? " selected" : ""}>${c}</option>`).join("");
@@ -933,10 +1017,10 @@ function noteFor(p, a) {
   if (p.i === "LU") n.push("比重取自嶺大 2026 年收生要求，與 2026 年官方加權分一致");
   if (p.i === "HKUST" && p.m != null) n.push("以 HKUST 2027 公式計分；2026 分數已含第 6 科加分");
   if (p.i === "PolyU") n.push(p.wnote ? "比重參考 JS3240（官方比重檔未能讀取，請自行核對）" : "比重取自 PolyU 2026/27 各課程比重表");
-  if (p.avg != null) n.push(`院校只公佈 ${avgYear(p)} 年平均分 ${p.avg}；Safe = 達平均分，Marginal = 平均分以下 1.5 分內（估算）`);
+  if (p.avg != null) n.push(`院校只公佈 ${avgYear(p)} 年平均分 ${p.avg}；Safe = 保守估計都達平均分，Marginal = 平均分以下 1.5 分內（估算）`);
   if (p.i === "CHC") n.push(`珠海只公佈上四分位數 ${p.uq} 及下四分位數 ${p.l}；中位數 ${p.m} 為兩者中間的估算`);
   if (p.nj) n.push("非 JUPAS 課程：經 E-APP 或院校直接報名，可同時報多間");
-  if (p.prof && a.lq > a.med) n.push("官方 LQ 學生的分數高於中位數學生（排名亦考慮面試、志願次序等），達較高者才算 Safe");
+  if (p.prof && a.lq > a.med) n.push("官方 LQ 學生的分數高於中位數學生（排名亦考慮面試、志願次序等），保守估計達較高者才算 Safe");
   if (p.pavg) n.push(`官方平均分（計比重）${p.pavg}`);
   if (p.uq != null && p.i !== "CHC") n.push(`${p.yr || CFG.scoreYear} 上四分位數 (UQ) ${p.uq}`);
   for (const x of p.notes || []) n.push(x);
@@ -961,6 +1045,7 @@ function card(p) {
       <h4>${esc(p.t)}</h4>
       <p class="fx">${esc(formulaText(p))}</p>
       ${note ? `<p class="note">${esc(note)}</p>` : ""}
+      ${a.cons ? `<p class="note"><b>${SAFETY.likely[0]}</b>：${esc(consText(a))}，唔建議用嚟做保底</p>` : ""}
       ${a.unmet.length ? `<p class="warn">${esc(a.unmet.join("；"))}</p>` : a.warn ? `<p class="warn">要計埋應用學習（ApL）先達到一般入學要求（${REQ_LABEL[a.reqKey][0]}），請核對課程是否接受。</p>` : ""}
     </div>
     ${gauge(a, p)}
@@ -992,7 +1077,7 @@ function filtered() {
   });
   const ratio = p => { const a = A[p.c]; return a.score != null && a.med ? a.score / a.med : -1; };
   if (S.f.sort === "code") L.sort((x, y) => x.c.localeCompare(y.c));
-  else if (S.f.sort === "safe") L.sort((x, y) => { const sx = A[x.c].safety, d = SAFE_RANK[sx] - SAFE_RANK[A[y.c].safety]; if (d) return d; return sx === "safe" ? ratio(x) - ratio(y) : ratio(y) - ratio(x); });
+  else if (S.f.sort === "safe") L.sort((x, y) => { const sx = A[x.c].safety, d = SAFE_RANK[sx] - SAFE_RANK[A[y.c].safety]; if (d) return d; return sx === "safe" || sx === "likely" ? ratio(x) - ratio(y) : ratio(y) - ratio(x); });
   else L.sort((x, y) => (A[x.c].safety === "inel") - (A[y.c].safety === "inel") || (ratio(x) < 0) - (ratio(y) < 0) || ratio(x) - ratio(y));
   return L;
 }
@@ -1028,8 +1113,8 @@ const ROLES = [
 function roleOf(i) {
   if (i < 3) return ROLES[i];
   if (i < 6) return ["B", "穩健位", "有興趣的課程，分數在 LQ 以上至中位數或以上；先確認課程接受 Band B"];
-  if (i < 9) return ["C", "保底位", "分數高於中位數 (Safe) 的課程，確保有書讀"];
-  return ["D/E", "後備位", "Safe 課程、自資／SSSDP 學士或高級文憑作最後保障"];
+  if (i < 9) return ["C", "保底位", "用保守估計都達中位數 (Safe) 的課程，較大機會獲取錄，但不保證"];
+  return ["D/E", "後備位", "Safe 課程、自資／SSSDP 學士或高級文憑作後備"];
 }
 function advice(i, p, a) {
   if (a.safety === "inel") return ["bad", (a.unmet.length ? a.unmet.join("；") : lackText(a)) + "，唔建議放入志願"];
@@ -1044,13 +1129,15 @@ function advice(i, p, a) {
   }
   if (i === 1) return s >= m * 0.985 ? ["ok", "分數接近或高於中位數，適合中庸位"] : ["warn", "A2 宜放分數接近或高於中位數的課程，可考慮同 A1 對調"];
   if (i === 2) {
+    if (a.cons) return ["warn", consText(a) + "，A3 最好再穩陣啲"];
     const target = a.uq != null ? a.uq : m * 1.03;
     if (s >= target) return ["ok", a.uq != null ? "分數達 UQ，保守位穩陣" : "分數明顯高於中位數，保守位穩陣"];
     if (s >= m) return ["warn", `只略高於中位數，A3 最好再穩陣啲${a.uq != null ? `（UQ ${fmt(a.uq)}）` : ""}`];
     return ["bad", "A3 決定你能否入到 Band A，呢個分數太險"];
   }
   if (i < 6) return s >= lq ? ["ok", "分數在 LQ 以上，適合 Band B；記得確認課程接受 Band B"] : ["warn", "Band B 宜放分數在 LQ 以上的課程"];
-  return a.safety === "safe" ? ["ok", "Safe，適合做保底"] : ["warn", "保底位建議放 Safe 課程"];
+  if (a.cons) return ["warn", `只係${SAFETY.likely[0]}，${consText(a)}，唔建議用嚟做保底`];
+  return a.safety === "safe" ? ["ok", "Safe，可以做保底，但不保證取錄"] : ["warn", "保底位建議放 Safe 課程"];
 }
 const GUIDE = `<details class="guide" id="guide" open><summary><b>排位指引</b><span>填 Band A／B／C 前請先睇</span></summary>
   <div class="gbody">
@@ -1060,7 +1147,7 @@ const GUIDE = `<details class="guide" id="guide" open><summary><b>排位指引</
       <tr><td class="mono">A2</td><td>中庸</td><td>有興趣又有信心；分數接近中位數或高於 UQ。</td></tr>
       <tr><td class="mono">A3</td><td>保守</td><td>最可能決定你入唔入到 Band A；分數達 UQ 或以上而又有興趣。學額較多的課程較易取錄。</td></tr>
       <tr><td class="mono">B1–B3</td><td>穩健</td><td>有興趣的課程，分數在 LQ 以上、中位數或以上。部分課程唔收 Band B，要先確認。</td></tr>
-      <tr><td class="mono">C–E</td><td>保底</td><td>Safe 課程、自資／SSSDP 學士、高級文憑，確保有書讀。</td></tr>
+      <tr><td class="mono">C–E</td><td>保底</td><td>Safe 課程、自資／SSSDP 學士、高級文憑，較大機會獲取錄，但不保證。Safe 即係用保守估計都達中位數；「預計達標」唔建議用嚟做保底。</td></tr>
     </tbody></table></div>
     <ul>
       <li>每個課程計分比重唔同（例如英文、數學 ×1.5），App 已按各課程公式計分。</li>
@@ -1076,6 +1163,7 @@ function eappWarn(a) {
   if (a.safety === "inel") return `<p class="adv adv-bad">✗ <b>未符合入學要求</b> ${esc(a.unmet.length ? a.unmet.join("；") : lackText(a))}</p>`;
   if (a.warn) return `<p class="adv adv-warn">! 要計埋 ApL 先達到一般入學要求，請先核對</p>`;
   if (a.safety === "short") return `<p class="adv adv-warn">! ${esc(lackText(a))}，未能同參考分數比較</p>`;
+  if (a.cons) return `<p class="adv adv-warn">! ${esc(consText(a))}，唔建議用嚟做保底</p>`;
   return "";
 }
 function renderChoices() {
@@ -1101,7 +1189,7 @@ function renderChoices() {
   h += S.eapp.length ? S.eapp.map(c => { const p = BYCODE[c], a = A[c]; return `<div class="row eapp-row"><span class="no">·</span><div class="t"><div><b>${p.i}</b> ${badge(a.safety)} <a href="${progUrl(p)}" target="_blank" rel="noopener" style="font-size:12px">iPASS 查詢↗</a></div><div title="${esc(p.t)}">${esc(p.t)}</div>${eappWarn(a)}</div><div class="sc">${fmt(a.score)}<br><small style="color:var(--muted)">平均 ${fmt(a.med)}</small></div><div class="ops"><button class="icon" data-edel="${c}" aria-label="移除">✕</button></div></div>`; }).join("") : `<div class="row slot"><span class="no">·</span><span>在「搜尋課程」的「入學要求級別」揀「自資學士 (E-APP)」或「副學位」，再加入心水</span></div>`;
   h += `</div>`;
   $("clist").innerHTML = h;
-  const cnt = { safe: 0, marginal: 0, risky: 0, nodata: 0, short: 0, inel: 0 };
+  const cnt = { safe: 0, likely: 0, marginal: 0, risky: 0, nodata: 0, short: 0, inel: 0 };
   C.forEach(c => cnt[A[c].safety]++);
   const bandOf = (s, e) => C.slice(s, e).map(c => A[c]);
   const bA = bandOf(0, 3), bAC = bandOf(0, 9);
@@ -1118,12 +1206,35 @@ function renderChoices() {
     if (C.length < 20) tips.push(["", `尚有 ${20 - C.length} 個空位。`]);
     tips.push(["", "Band A 放「最想讀」，再按把握由高至低排；分數只係參考，面試、Band 次序同其他表現都會影響結果。"]);
   }
+  if (lv3Text()) tips.unshift(["hit", lv3Text()]);
   const st = S.st;
   $("cside").innerHTML = `<h3>${esc(st.name || "我的志願")}${st.cls ? ` · ${esc(st.cls)}` : ""}${st.no ? ` (${esc(st.no)})` : ""}</h3>
-    <div class="dist">${["safe", "marginal", "risky", "nodata"].map(k => `<div class="b-${k}"><b>${cnt[k]}</b>${SAFETY[k][0]}</div>`).join("")}</div>
+    <div class="dist">${["safe", "likely", "marginal", "risky", "nodata"].map(k => `<div class="b-${k}"><b>${cnt[k]}</b>${SAFETY[k][0]}</div>`).join("")}</div>
     <ul class="tips">${tips.map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join("")}</ul>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn solid" id="printList"${C.length || S.eapp.length ? "" : " disabled"}>列印／匯出 PDF</button><button class="btn" id="copyList"${C.length || S.eapp.length ? "" : " disabled"}>複製志願表</button><button class="btn ghost" id="clearList"${C.length || S.eapp.length ? "" : " disabled"} title="清除所有 JUPAS 志願及 E-APP 心水">${confirmClear ? `再按一次：清除 ${[C.length && `${C.length} 個志願`, S.eapp.length && `${S.eapp.length} 個 E-APP 心水`].filter(Boolean).join("及 ")}` : "清除全部"}</button></div>
     <p style="margin:0;font-size:12.5px;color:var(--muted)"><span class="fine-only">可拖拉左側「⋮⋮」或用下拉選單快速調位。</span><span class="coarse-only">可用下拉選單或 ↑↓ 按鈕調位。</span>資料只儲存在你這部裝置的瀏覽器內，亦可用上方「匯出備份」轉移至其他裝置。</p>`;
+}
+// What a teacher should see first at the meeting, worst consequence first. Always judged on 預計成績 and 保守估計,
+// whichever grades are on screen. "unsure" lists what the data cannot answer, so silence is never read as "fine".
+function meetingRisks() {
+  if (S.sample) return { risks: [], unsure: ["而家用緊示例成績，請先輸入自己嘅成績"] };
+  const base = baseGrades(), cons = safeGrades(), risks = [], unsure = [], C = S.choices;
+  const at = (c, g) => assess(BYCODE[c], g), name = c => BYCODE[c].nj ? `${BYCODE[c].i} ${BYCODE[c].t}` : c;
+  const all = [...C, ...S.eapp].map(c => [c, at(c, base)]), pick = f => all.filter(([, a]) => f(a)).map(([c]) => name(c)).join("、");
+  const inel = pick(a => a.safety === "inel"), apl = pick(a => a.warn), short = pick(a => a.safety === "short");
+  const one = [lv3Text().replace("入學資格風險：", ""), inel && `按預計成績未符合最低入學要求：${inel}。`, apl && `要計埋 ApL 先達到入學要求，請核對：${apl}。`].filter(Boolean).join("");
+  if (one) risks.push(["資格風險", one]);
+  if (short) unsure.push(`${short} 科數不足，未能計分`);
+  if (!C.length) unsure.push("未加入 JUPAS 志願，未能判斷保底同 Band A");
+  else {
+    const firm = c => { const b = at(c, base), k = at(c, cons); return b.safety === "safe" && k.safety === "safe" && !b.warn && !k.warn; };
+    if (!C.slice(0, 9).some(firm)) risks.push(["冇保底", "Band A–C 冇一個課程用保守估計都達到中位數。"]);
+    const A3 = C.slice(0, 3).map((c, i) => [posLabel(i), at(c, base).safety]);
+    const blank = A3.filter(([, s]) => s === "nodata" || s === "short").map(([l]) => l), known = A3.filter(([l]) => !blank.includes(l));
+    if (known.length && !known.some(([, s]) => s === "safe")) risks.push(["Band A 太進取", `${known.map(([l]) => l).join("、")} 用預計成績${known.length > 1 ? "都" : ""}未達中位數。`]);
+    if (blank.length) unsure.push(`${blank.join("、")} 未有收生數據或未能計分，未能判斷係咪太進取`);
+  }
+  return { risks, unsure };
 }
 function renderPrintSheet() {
   const st = S.st, rq = reqCheck(st), ss = sheetStats(st), b5 = unweightedBest5(studentSubs(st)).score;
@@ -1139,14 +1250,18 @@ function renderPrintSheet() {
     const p = BYCODE[c], a = A[c];
     return `<tr><td><b>${p.i}</b></td><td>${esc(p.t)}</td><td class="mono">${fmt(a.score)}</td><td class="mono">平均 ${fmt(a.med)}</td><td><span class="ps-tag ps-${a.safety}">${SAFETY[a.safety][0]}</span></td></tr>`;
   }).join("");
+  const { risks, unsure } = meetingRisks();
   $("printSheet").innerHTML = `
     <div class="ps-head">${crestSrc ? `<img src="${crestSrc}" alt="STCC Crest">` : ""}<div><h1>ECF Saint Too Canaan College · JUPAS 升學輔導面談表</h1><p>基督教中國佈道會聖道迦南書院 · 升學及就業輔導組 · ${CFG.entryYear} 年度入學 · 列印日期：${new Date().toLocaleDateString("zh-HK")}</p></div></div>
     <div class="ps-meta"><div><b>姓名：</b>${esc(st.name || "—")}</div><div><b>班別／學號：</b>${esc(st.cls || "—")} (${esc(st.no || "—")})</div><div><b>成績情景：</b>${esc(scenLab)}${S.sim ? `（${simLabel()}）` : ""}</div><div><b>入學組別：</b>${esc(tierName)}</div><div><b>Best 4 / 5 / 6 (5**=7)：</b>${fmt(ss.b4)} / ${fmt(ss.b5)} / ${ss.b6 == null ? "—" : ss.b6}</div><div><b>Lv2+ 科數 / Best 5 (8.5制)：</b>${ss.n2} 科 / ${fmt(b5)}</div></div>
+    <div class="ps-risk${risks.length ? "" : " none"}"><b>${risks.length ? "面談先傾呢幾樣" : S.sample ? "未能判斷風險" : "未發現主要風險"}</b>（按預計成績及保守估計判斷，只供參考）${risks.length ? `<ol>${risks.map(([t, d]) => `<li><b>${t}：</b>${esc(d)}</li>`).join("")}</ol>` : ""}${unsure.length ? `<p>未能判斷：${esc(unsure.join("；"))}。</p>` : ""}</div>
     <div class="ps-grades"><b>輸入成績：</b>${esc(subsText || "未填成績")}</div>
-    <table class="ps-table"><thead><tr><th style="width:58px">志願</th><th style="width:62px">編號</th><th>院校及課程名稱</th><th style="width:52px">我的分</th><th style="width:128px">參考分 (LQ/M/UQ)</th><th style="width:64px">安全度</th><th>排位建議</th></tr></thead><tbody>${rows || `<tr><td colspan="7" style="text-align:center;color:#666">尚未加入 JUPAS 志願</td></tr>`}</tbody></table>
-    ${S.eapp.length ? `<h3 style="margin:8px 0 4px;font-size:11pt;color:#2e3462">E-APP 非 JUPAS 心水課程</h3><table class="ps-table"><thead><tr><th style="width:80px">院校</th><th>課程名稱</th><th style="width:56px">我的分</th><th style="width:90px">參考平均分</th><th style="width:64px">安全度</th></tr></thead><tbody>${eappRows}</tbody></table>` : ""}
-    <div class="ps-sign"><div>學生簽署及備註：</div><div>升學輔導老師簽署及意見：</div></div>
-    <p class="ps-foot">註：本表收生分數主要參考 ${CFG.scoreYear} 年 JUPAS 及院校官方公佈資料，僅供升學輔導參考，報名前請以 JUPAS 及各院校最新公佈為準。</p>`;
+    <div class="ps-grades"><b>保守估計（用嚟判斷 Safe）：</b>${esc(gradeText(safeGrades()) || "未填成績")}（${S.scens.safe ? "學生自行修改" : "預計最高兩科各減一級"}）</div>
+    <table class="ps-table"><thead><tr><th style="width:58px">志願</th><th style="width:62px">編號</th><th>院校及課程名稱</th><th style="width:52px">我的分</th><th style="width:128px">參考分 (LQ/M/UQ)</th><th style="width:76px">安全度</th><th>排位建議</th></tr></thead><tbody>${rows || `<tr><td colspan="7" style="text-align:center;color:#666">尚未加入 JUPAS 志願</td></tr>`}</tbody></table>
+    ${S.eapp.length ? `<h3 style="margin:8px 0 4px;font-size:11pt;color:#2e3462">E-APP 非 JUPAS 心水課程</h3><table class="ps-table"><thead><tr><th style="width:80px">院校</th><th>課程名稱</th><th style="width:56px">我的分</th><th style="width:90px">參考平均分</th><th style="width:76px">安全度</th></tr></thead><tbody>${eappRows}</tbody></table>` : ""}
+    <div class="ps-lines"><div>老師建議：</div><div>跟進日期：</div></div>
+    <div class="ps-sign"><div>學生簽署：</div><div>升學輔導老師／班主任簽署：</div></div>
+    <p class="ps-foot">註：本表收生分數主要參考 ${CFG.scoreYear} 年 JUPAS 及院校官方公佈資料，僅供升學輔導參考，報名前請以 JUPAS 及各院校最新公佈為準。Safe 指用保守估計都達中位數（或平均分），較大機會獲取錄，但不保證。</p>`;
 }
 let dragIdx = null;
 $("view-choices").addEventListener("dragstart", e => {
@@ -1200,6 +1315,7 @@ $("view-choices").addEventListener("click", e => {
   if (e.target.id === "copyList") {
     const st = S.st;
     const lines = [`${S.choices.length ? "JUPAS 志願表" : "E-APP 心水"} ${st.name || ""} ${st.cls || ""} ${st.no || ""}`.trim(), `成績：Eng ${st.ENG || "-"} Chi ${st.CHI || "-"} Math ${st.MATH || "-"} CSD ${st.CSD === "A" ? "A" : "-"} ` + st.electives.filter(x => x.s).map(x => `${SHORT[x.s]} ${x.g || "-"}`).join(" ")];
+    if (S.choices.length) lines.push(`保守估計（用嚟判斷 Safe，不保證取錄）：${gradeText(safeGrades()) || "-"}`);
     S.eapp.forEach(c => lines.push(`E-APP：${BYCODE[c].i} ${BYCODE[c].t}`));
     S.choices.forEach((c, i) => { const b = BANDS.find(([, s, e]) => i >= s && i < e)[0]; const a = A[c]; lines.push(`${i + 1}. [Band ${b}] ${c} ${BYCODE[c].i} ${BYCODE[c].t} — ${SAFETY[a.safety][0]} (我的分數 ${fmt(a.score)}；LQ ${fmt(a.lq)}／中位數 ${fmt(a.med)})`); });
     const text = lines.join("\n");
@@ -1279,7 +1395,9 @@ function renderAbout() {
     <h2 class="section-h">分數點樣計？</h2>
     <p>每個課程用自己的計分公式：揀邊幾科、邊科要計、比重幾多都唔同。App 會試盡你所有科目組合，揀出該課程下最高的分數，再同 ${CFG.scoreYear} 年 JUPAS 取錄生的分數比較。</p>
     <ul>
-      <li><b>Safe</b>：你的分數 ≥ ${CFG.scoreYear} 中位數。</li>
+      <li><b>Safe</b>：用「保守估計」計，分數都 ≥ ${CFG.scoreYear} 中位數（只公佈平均分的課程就用平均分）。較大機會獲取錄，但不保證。</li>
+      <li><b>預計達標</b>：用「預計成績」計達到中位數，但用「保守估計」計就未達，唔建議用嚟做保底。睇緊「進取目標」或模擬成績時，會寫「目標達標」或「模擬達標」。</li>
+      <li><b>保守估計</b>：App 自動將預計成績最高的兩科各減一級（同級就按英、中、數、選修的次序；公民科不變）。你可以自己改，改過之後 App 會保留你的版本。</li>
       <li><b>Marginal</b>：介乎 ${CFG.scoreYear} 下四分位數（LQ）與中位數之間。</li>
       <li><b>Risky</b>：低於 ${CFG.scoreYear} 下四分位數。</li>
       <li><b>欠科數</b>：你可計分的科目少於該課程要計的科數（例如只有 4 科，但課程計 Best 5）；App 不會用較少科目的總分去比較。</li>
@@ -1298,7 +1416,7 @@ function renderAbout() {
       <li><b>嶺大</b>：<a href="https://www.ln.edu.hk/admissions/ug/f/upload/642/3418/2026_Admissions%20Scores.pdf" target="_blank" rel="noopener">2026 收生分數</a>（加權分，5**=7）及<a href="https://www.ln.edu.hk/admissions/ug/f/upload/511/2514/Admission%20Requirements_JUPAS%20(UG%20Website).pdf" target="_blank" rel="noopener">2026 比重</a>；2027 年比重有改動的課程會在課程卡列明。</li>
       <li><b>EdUHK</b>：<a href="https://www.eduhk.hk/acadprog/downloads/EdUHK_admission_scores_2026.pdf" target="_blank" rel="noopener">2026 收生分數</a>。Best 5，等級分 5**=7、5*=6、5=5；JS8012 及 JS8702 採用官方按 2027 比重計算的參考分。</li>
       <li><b>HKMU</b>：<a href="https://www.jupas.edu.hk/f/page/13826/HKMU_2026.pdf" target="_blank" rel="noopener">2026 收生分數</a>；SSSDP 的 JSSU 課程見下一項文件。</li>
-      <li><b>其他 SSSDP 院校</b>：<a href="https://www.jupas.edu.hk/f/page/3669/SSSDP_2026.pdf" target="_blank" rel="noopener">2026 SSSDP 收生分數</a>，大多只公佈平均分。App 以「達平均分 = Safe、平均分以下 1.5 分內 = Marginal」估算。樹仁、東華、THEi 會把公民科「達標」當 Lv2 計。</li>
+      <li><b>其他 SSSDP 院校</b>：<a href="https://www.jupas.edu.hk/f/page/3669/SSSDP_2026.pdf" target="_blank" rel="noopener">2026 SSSDP 收生分數</a>，大多只公佈平均分。App 以「保守估計都達平均分 = Safe、平均分以下 1.5 分內 = Marginal」估算。樹仁、東華、THEi 會把公民科「達標」當 Lv2 計。</li>
       <li><b>E-APP 非 JUPAS 課程</b>：<a href="https://feddcs.cspe.edu.hk/ShareFile/pdf/en/admission_score/202627/IF_adm_score_2026_SY01.pdf" target="_blank" rel="noopener">樹仁</a>及<a href="https://feddcs.cspe.edu.hk/ShareFile/pdf/en/admission_score/202627/IF_adm_score_2026_CF01.pdf" target="_blank" rel="noopener">聖方濟各</a> 2026/27 錄取平均分（自資專上教育委員會 CSPE 資料），包括聖方濟各 4 個高級文憑。</li>
     </ul>
     <h2 class="section-h">已知限制</h2>
@@ -1328,7 +1446,7 @@ function show(v) {
   save();
 }
 document.querySelector("nav.tabs").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) show(b.dataset.view); });
-function update() { recompute(); renderSummary(); renderPill(); show(S.view); save(); }
+function update() { recompute(); renderSummary(); renderNotes(); renderSafeFilter(); renderPill(); show(S.view); save(); }
 
 renderFields(); renderFilters();
 const h = (location.hash || "").slice(1);

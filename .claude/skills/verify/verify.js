@@ -109,7 +109,64 @@ async function check(name, fn) {
     return "20 組隨機成績";
   }));
 
+  await check("保守估計：最高兩科各減一級；Safe、預計達標同 3 級提醒", async () => {
+    // 期望值係人手計。同級次序：英、中、數、選修；公民科不變；ApL Attained 冇得再減。
+    const low = st => page.evaluate(g => { const r = lowerTopTwo(g); return [r.ENG, r.CHI, r.MATH, r.CSD, ...r.electives.filter(e => e.s).map(e => e.g)].join(" "); }, st);
+    eq(await low(G({ ENG: "4", CHI: "3", MATH: "5" }, [["PHY", "5**"], ["CHEM", "4"]])), "4 3 4 A 5* 4", "最高兩科");
+    eq(await low(FULL), "4 4 4 A 5 4 4", "同級次序");
+    eq(await low(G({ ENG: "3" }, [["APL", "4"]])), "2   A 3", "ApL 同未填科目");
+    eq(await low(G({ ENG: "1", CHI: "U" }, [["APL", "2"]])), "U U  A 2", "最低等級");
+    // FULL 新制 Best 5：5.5+4+5.5+5.5+4 = 24.5；保守 4+4+4+5.5+4 = 21.5。平均分課程用同一把尺。
+    const got = await page.evaluate(st => {
+      const keep = PROGS.slice(), T = (c, o) => ({ i: "HKU", c, t: c, cat: [], ...o });
+      PROGS.splice(0, PROGS.length, T("A", { m: 21.5, l: 20 }), T("B", { m: 21.6, l: 20 }), T("C", { m: 24.6, l: 24 }), T("D", { avg: 21.5 }), T("E", { avg: 24 }), T("F", { m: 20, l: 19, min: { ENG: 5 } }));
+      try {
+        S.st = { name: "", cls: "", no: "", ...st }; S.sample = false; S.sim = null; S.scens = {}; S.activeScen = "base"; syncActiveScen(); recompute();
+        return [Object.values(A).map(a => a.safety), advice(6, PROGS[0], A.A)[0], advice(6, PROGS[1], A.B)[0], advice(2, PROGS[1], A.B)[0]];
+      } finally { PROGS.splice(0, PROGS.length, ...keep); update(); }
+    }, FULL);
+    eq(got, [["safe", "likely", "marginal", "safe", "likely", "likely"], "ok", "warn", "warn"], "安全度同保底建議");
+    const risk = async st => { await setGrades(page, st); return page.evaluate(() => (document.querySelector(".lv3") || { textContent: "" }).textContent); };
+    eq(await risk(FULL), "", "中英 4 級唔使提醒");
+    ok(/中文預計剛好 3 級/.test(await risk({ ...FULL, CHI: "3" })), "中文 3 級冇提醒");
+    ok(/中文同英文預計剛好 3 級/.test(await risk({ ...FULL, CHI: "3", ENG: "3" })), "中英 3 級冇提醒");
+    ok(!/確保有書讀/.test(await page.content()), "仲有「確保有書讀」");
+  });
+
+  await check("面談表：三個風險嘅次序、冇風險同未能判斷", async () => {
+    // FULL 預計 24.5、保守 21.5（同上一項人手計）。
+    const got = await page.evaluate(st => {
+      const add = { TA: { m: 21, l: 20 }, TB: { m: 24, l: 20 }, TC: { m: 30, l: 26 }, TD: {}, TE: { m: 20, l: 19, min: { ENG: 6 } } };
+      for (const c in add) BYCODE[c] = { i: "HKU", c, t: c, cat: [], ...add[c] };
+      const run = (choices, g, scen) => { S.st = { name: "", cls: "", no: "", ...st, ...g }; S.sample = false; S.sim = null; S.scens = {}; S.activeScen = "base"; S.eapp = []; syncActiveScen(); S.choices = choices;
+        if (scen) { S.activeScen = "target"; for (const k of CORE) S.st[k] = "5**"; syncActiveScen(); }
+        const r = meetingRisks(); return [r.risks.map(x => x[0]).join(), r.unsure.length]; };
+      try { return [run(["TA"]), run(["TB"]), run(["TC"]), run(["TC"], {}, true), run(["TE", "TC"]), run(["TA"], { CHI: "3" }), run(["TD", "TA"]), run([]), run(["TC", "TC", "TC", "TB", "TB", "TB", "TB", "TB", "TB", "TA"])]; }
+      finally { for (const c in add) delete BYCODE[c]; S.choices = []; S.scens = {}; S.activeScen = "base"; syncActiveScen(); update(); }
+    }, FULL);
+    eq(got, [["", 0], ["冇保底", 0], ["冇保底,Band A 太進取", 0], ["冇保底,Band A 太進取", 0], ["資格風險,冇保底,Band A 太進取", 0], ["資格風險", 0], ["", 1], ["", 1], ["冇保底,Band A 太進取", 0]], "風險");
+  });
+
   console.log("\n操作");
+  await check("保守估計：跟住預計成績、改過就保留、可以用返自動；舊資料照用", async () => {
+    const eng = () => page.evaluate(() => [S.st.ENG, S.scens.safe ? "自己改" : "自動"]);
+    await setGrades(page, FULL);
+    await page.click('[data-scen="safe"]'); eq(await eng(), ["4", "自動"], "自動估計");
+    await page.click('[data-scen="base"]'); await page.selectOption("#g-ENG", "5**");
+    await page.click('[data-scen="safe"]'); eq(await eng(), ["5*", "自動"], "預計成績改咗之後");
+    await page.selectOption("#g-ENG", "3"); await page.click('[data-scen="base"]'); await page.selectOption("#g-ENG", "5");
+    await saved(page); await page.reload(); await page.click('[data-scen="safe"]'); eq(await eng(), ["3", "自己改"], "自己改過嘅要保留");
+    await page.click("#safeAuto"); eq(await eng(), ["4", "自動"], "用返自動估計");
+    const old = async (safe, extra) => {
+      await page.evaluate(([base, safe, extra]) => { clearTimeout(saveT); save = () => {}; localStorage.setItem(STORE, JSON.stringify({ st: { name: "", cls: "", no: "", ...safe }, activeScen: "safe", scens: { base, safe }, choices: [], eapp: [], f: { safe: { safe: true } }, ...extra })); }, [FULL, safe, extra]);
+      await page.reload(); return eng();
+    };
+    eq(await old(FULL), ["4", "自動"], "舊資料未改過嘅副本"); eq(await old({ ...FULL, ENG: "3" }), ["3", "自己改"], "舊資料改過嘅保守估計");
+    eq(await old(FULL, { ver: 3 }), ["5", "自己改"], "新資料同預計一樣都算自己改");
+    const imp = async (safe, version) => { await page.setInputFiles("#importFile", { name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ version, st: FULL, activeScen: "base", scens: { base: FULL, safe }, choices: [], eapp: [] })) }); await page.waitForTimeout(100); return page.evaluate(() => [safeGrades().ENG, S.scens.safe ? "自己改" : "自動"]); };
+    eq(await imp(FULL, 2), ["4", "自動"], "舊備份"); eq(await imp({ ...FULL, ENG: "3" }, 2), ["3", "自己改"], "舊備份改過"); eq(await imp(FULL, 3), ["5", "自己改"], "新備份");
+    await page.evaluate(() => { S.activeScen = "base"; S.scens = {}; });
+  });
   await check("輸入成績、重新載入後仍然喺度", async () => {
     await page.click("#tab-explore");
     await page.selectOption("#g-ENG", "5*"); await page.selectOption("#g-e0", "PHY"); await page.selectOption("#g-eg0", "4");
