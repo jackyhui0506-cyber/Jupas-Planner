@@ -276,6 +276,12 @@ a{color:var(--accent-ink)}
   .ps-table{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:12px}
   .ps-table th,.ps-table td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}
   .ps-table th{background:#f2f2f7;color:#2e3462;font-weight:700}
+  .ps-risk{border:1.5px solid #b3372e;padding:8px 10px;border-radius:4px;margin-bottom:12px;font-size:10pt;break-inside:avoid}
+  .ps-risk.none{border-color:#ccc}
+  .ps-risk ol{margin:4px 0 0;padding-left:20px}
+  .ps-risk p{margin:4px 0 0;font-size:9pt;color:#555}
+  .ps-lines{margin-top:16px;font-size:10pt;break-inside:avoid}
+  .ps-lines div{border-bottom:1px solid #000;padding-top:16px}
   .ps-tag{display:inline-block;white-space:nowrap;padding:1px 5px;border-radius:3px;font-weight:700;font-size:8pt}
   .ps-safe{background:#e1f1e6;color:#2f7d4f}.ps-likely{background:#dfecf6;color:#1f6391}.ps-marginal{background:#f9edcc;color:#946400}.ps-risky{background:#f8e0dc;color:#b3372e}.ps-nodata,.ps-short,.ps-inel{background:#e6e9ee;color:#5f6b7a}
   .ps-sign{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;font-size:9.5pt}
@@ -1208,6 +1214,28 @@ function renderChoices() {
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn solid" id="printList"${C.length || S.eapp.length ? "" : " disabled"}>列印／匯出 PDF</button><button class="btn" id="copyList"${C.length || S.eapp.length ? "" : " disabled"}>複製志願表</button><button class="btn ghost" id="clearList"${C.length || S.eapp.length ? "" : " disabled"} title="清除所有 JUPAS 志願及 E-APP 心水">${confirmClear ? `再按一次：清除 ${[C.length && `${C.length} 個志願`, S.eapp.length && `${S.eapp.length} 個 E-APP 心水`].filter(Boolean).join("及 ")}` : "清除全部"}</button></div>
     <p style="margin:0;font-size:12.5px;color:var(--muted)"><span class="fine-only">可拖拉左側「⋮⋮」或用下拉選單快速調位。</span><span class="coarse-only">可用下拉選單或 ↑↓ 按鈕調位。</span>資料只儲存在你這部裝置的瀏覽器內，亦可用上方「匯出備份」轉移至其他裝置。</p>`;
 }
+// What a teacher should see first at the meeting, worst consequence first. Always judged on 預計成績 and 保守估計,
+// whichever grades are on screen. "unsure" lists what the data cannot answer, so silence is never read as "fine".
+function meetingRisks() {
+  if (S.sample) return { risks: [], unsure: ["而家用緊示例成績，請先輸入自己嘅成績"] };
+  const base = baseGrades(), cons = safeGrades(), risks = [], unsure = [], C = S.choices;
+  const at = (c, g) => assess(BYCODE[c], g), name = c => BYCODE[c].nj ? `${BYCODE[c].i} ${BYCODE[c].t}` : c;
+  const all = [...C, ...S.eapp].map(c => [c, at(c, base)]), pick = f => all.filter(([, a]) => f(a)).map(([c]) => name(c)).join("、");
+  const inel = pick(a => a.safety === "inel"), apl = pick(a => a.warn), short = pick(a => a.safety === "short");
+  const one = [lv3Text().replace("入學資格風險：", ""), inel && `按預計成績未符合最低入學要求：${inel}。`, apl && `要計埋 ApL 先達到入學要求，請核對：${apl}。`].filter(Boolean).join("");
+  if (one) risks.push(["資格風險", one]);
+  if (short) unsure.push(`${short} 科數不足，未能計分`);
+  if (!C.length) unsure.push("未加入 JUPAS 志願，未能判斷保底同 Band A");
+  else {
+    const firm = c => { const b = at(c, base), k = at(c, cons); return b.safety === "safe" && k.safety === "safe" && !b.warn && !k.warn; };
+    if (!C.slice(0, 9).some(firm)) risks.push(["冇保底", "Band A–C 冇一個課程用保守估計都達到中位數。"]);
+    const A3 = C.slice(0, 3).map((c, i) => [posLabel(i), at(c, base).safety]);
+    const blank = A3.filter(([, s]) => s === "nodata" || s === "short").map(([l]) => l), known = A3.filter(([l]) => !blank.includes(l));
+    if (known.length && !known.some(([, s]) => s === "safe")) risks.push(["Band A 太進取", `${known.map(([l]) => l).join("、")} 用預計成績${known.length > 1 ? "都" : ""}未達中位數。`]);
+    if (blank.length) unsure.push(`${blank.join("、")} 未有收生數據或未能計分，未能判斷係咪太進取`);
+  }
+  return { risks, unsure };
+}
 function renderPrintSheet() {
   const st = S.st, rq = reqCheck(st), ss = sheetStats(st), b5 = unweightedBest5(studentSubs(st)).score;
   const tierName = { ug: "332A33（資助學士）", sf: "332A22（自資／SSSDP 學士）", a2: "332A2（部分自資學士）", sub: rq.s1 ? "22+A22（副學位）" : "22+222（副學位）", none: "Not Attained" }[rq.tier];
@@ -1222,14 +1250,17 @@ function renderPrintSheet() {
     const p = BYCODE[c], a = A[c];
     return `<tr><td><b>${p.i}</b></td><td>${esc(p.t)}</td><td class="mono">${fmt(a.score)}</td><td class="mono">平均 ${fmt(a.med)}</td><td><span class="ps-tag ps-${a.safety}">${SAFETY[a.safety][0]}</span></td></tr>`;
   }).join("");
+  const { risks, unsure } = meetingRisks();
   $("printSheet").innerHTML = `
     <div class="ps-head">${crestSrc ? `<img src="${crestSrc}" alt="STCC Crest">` : ""}<div><h1>ECF Saint Too Canaan College · JUPAS 升學輔導面談表</h1><p>基督教中國佈道會聖道迦南書院 · 升學及就業輔導組 · ${CFG.entryYear} 年度入學 · 列印日期：${new Date().toLocaleDateString("zh-HK")}</p></div></div>
     <div class="ps-meta"><div><b>姓名：</b>${esc(st.name || "—")}</div><div><b>班別／學號：</b>${esc(st.cls || "—")} (${esc(st.no || "—")})</div><div><b>成績情景：</b>${esc(scenLab)}${S.sim ? `（${simLabel()}）` : ""}</div><div><b>入學組別：</b>${esc(tierName)}</div><div><b>Best 4 / 5 / 6 (5**=7)：</b>${fmt(ss.b4)} / ${fmt(ss.b5)} / ${ss.b6 == null ? "—" : ss.b6}</div><div><b>Lv2+ 科數 / Best 5 (8.5制)：</b>${ss.n2} 科 / ${fmt(b5)}</div></div>
+    <div class="ps-risk${risks.length ? "" : " none"}"><b>${risks.length ? "面談先傾呢幾樣" : S.sample ? "未能判斷風險" : "未發現主要風險"}</b>（按預計成績及保守估計判斷，只供參考）${risks.length ? `<ol>${risks.map(([t, d]) => `<li><b>${t}：</b>${esc(d)}</li>`).join("")}</ol>` : ""}${unsure.length ? `<p>未能判斷：${esc(unsure.join("；"))}。</p>` : ""}</div>
     <div class="ps-grades"><b>輸入成績：</b>${esc(subsText || "未填成績")}</div>
-    <div class="ps-grades"><b>保守估計（用嚟判斷 Safe）：</b>${esc(gradeText(safeGrades()) || "未填成績")}（${S.scens.safe ? "學生自行修改" : "預計最高兩科各減一級"}）${lv3Text() ? `<br><b>${esc(lv3Text())}</b>` : ""}</div>
+    <div class="ps-grades"><b>保守估計（用嚟判斷 Safe）：</b>${esc(gradeText(safeGrades()) || "未填成績")}（${S.scens.safe ? "學生自行修改" : "預計最高兩科各減一級"}）</div>
     <table class="ps-table"><thead><tr><th style="width:58px">志願</th><th style="width:62px">編號</th><th>院校及課程名稱</th><th style="width:52px">我的分</th><th style="width:128px">參考分 (LQ/M/UQ)</th><th style="width:76px">安全度</th><th>排位建議</th></tr></thead><tbody>${rows || `<tr><td colspan="7" style="text-align:center;color:#666">尚未加入 JUPAS 志願</td></tr>`}</tbody></table>
     ${S.eapp.length ? `<h3 style="margin:8px 0 4px;font-size:11pt;color:#2e3462">E-APP 非 JUPAS 心水課程</h3><table class="ps-table"><thead><tr><th style="width:80px">院校</th><th>課程名稱</th><th style="width:56px">我的分</th><th style="width:90px">參考平均分</th><th style="width:76px">安全度</th></tr></thead><tbody>${eappRows}</tbody></table>` : ""}
-    <div class="ps-sign"><div>學生簽署及備註：</div><div>升學輔導老師簽署及意見：</div></div>
+    <div class="ps-lines"><div>老師建議：</div><div>跟進日期：</div></div>
+    <div class="ps-sign"><div>學生簽署：</div><div>升學輔導老師／班主任簽署：</div></div>
     <p class="ps-foot">註：本表收生分數主要參考 ${CFG.scoreYear} 年 JUPAS 及院校官方公佈資料，僅供升學輔導參考，報名前請以 JUPAS 及各院校最新公佈為準。Safe 指用保守估計都達中位數（或平均分），較大機會獲取錄，但不保證。</p>`;
 }
 let dragIdx = null;

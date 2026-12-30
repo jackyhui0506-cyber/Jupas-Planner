@@ -133,6 +133,20 @@ async function check(name, fn) {
     ok(!/確保有書讀/.test(await page.content()), "仲有「確保有書讀」");
   });
 
+  await check("面談表：三個風險嘅次序、冇風險同未能判斷", async () => {
+    // FULL 預計 24.5、保守 21.5（同上一項人手計）。
+    const got = await page.evaluate(st => {
+      const add = { TA: { m: 21, l: 20 }, TB: { m: 24, l: 20 }, TC: { m: 30, l: 26 }, TD: {}, TE: { m: 20, l: 19, min: { ENG: 6 } } };
+      for (const c in add) BYCODE[c] = { i: "HKU", c, t: c, cat: [], ...add[c] };
+      const run = (choices, g, scen) => { S.st = { name: "", cls: "", no: "", ...st, ...g }; S.sample = false; S.sim = null; S.scens = {}; S.activeScen = "base"; S.eapp = []; syncActiveScen(); S.choices = choices;
+        if (scen) { S.activeScen = "target"; for (const k of CORE) S.st[k] = "5**"; syncActiveScen(); }
+        const r = meetingRisks(); return [r.risks.map(x => x[0]).join(), r.unsure.length]; };
+      try { return [run(["TA"]), run(["TB"]), run(["TC"]), run(["TC"], {}, true), run(["TE", "TC"]), run(["TA"], { CHI: "3" }), run(["TD", "TA"]), run([]), run(["TC", "TC", "TC", "TB", "TB", "TB", "TB", "TB", "TB", "TA"])]; }
+      finally { for (const c in add) delete BYCODE[c]; S.choices = []; S.scens = {}; S.activeScen = "base"; syncActiveScen(); update(); }
+    }, FULL);
+    eq(got, [["", 0], ["冇保底", 0], ["冇保底,Band A 太進取", 0], ["冇保底,Band A 太進取", 0], ["資格風險,冇保底,Band A 太進取", 0], ["資格風險", 0], ["", 1], ["", 1], ["冇保底,Band A 太進取", 0]], "風險");
+  });
+
   console.log("\n操作");
   await check("保守估計：跟住預計成績、改過就保留、可以用返自動；舊資料照用", async () => {
     const eng = () => page.evaluate(() => [S.st.ENG, S.scens.safe ? "自己改" : "自動"]);
