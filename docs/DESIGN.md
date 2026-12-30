@@ -15,6 +15,7 @@
 | 校方深藍、主要按鈕 | `--navy`、`--brand` |
 | 強調、目前分頁、我的分數 | `--accent` |
 | Safe | `--safe`、`--safe-bg` |
+| 預計達標（目標達標、模擬達標） | `--likely`、`--likely-bg` |
 | Marginal | `--marg`、`--marg-bg` |
 | Risky、警告 | `--risk`、`--risk-bg` |
 | No data、欠科數、未符合 | `--none`、`--none-bg` |
